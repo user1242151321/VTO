@@ -1,0 +1,8 @@
+{
+  "extension_version": "4.2.4",
+  "extension_name": "VTO Watcher V4.2.4 Private",
+  "worker_expected": "2.1-r2-updates",
+  "admin_expected": "VTO License Admin V3",
+  "r2_binding": "UPDATES -> vto-watcher-updates",
+  "kv_binding": "LICENSES"
+}
