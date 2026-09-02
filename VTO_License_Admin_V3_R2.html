@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>VTO License Admin V3</title>
+<title>VTO License Admin</title>
 <style>
   :root {
     color-scheme: dark;
@@ -93,7 +93,7 @@
 </style>
 </head>
 <body>
-<h1>🔑 VTO License Admin V3</h1>
+<h1>🔑 VTO License Admin</h1>
 <p class="muted">Your admin secret is sent only to your Worker. Never put the admin secret inside the Chrome extension.</p>
 
 <div class="card">
@@ -151,7 +151,7 @@
 <div class="card">
   <h3>Release / update control</h3>
   <p class="muted">
-    This controls which extension builds may run and which private ZIP in R2 is offered. The Worker validates the activated device, issues a short-lived one-use ticket, then streams the ZIP from private R2. It does not load remote JavaScript into Chrome.
+    Cloudflare controls which version is current/required. The update ZIP itself is hosted on GitHub. Users click DOWNLOAD UPDATE in the extension and the GitHub ZIP downloads directly.
   </p>
 
   <div class="grid2">
@@ -171,15 +171,11 @@
   <label>Update message</label>
   <textarea id="updateMessage" placeholder="Example: V4.3 fixes Amazon's new VTO layout. Please update."></textarea>
 
-  <label>Private R2 object key</label>
-  <input id="updateObjectKey" placeholder="VTO_Watcher_V4_2_4_Update.zip">
+  <label>GitHub update download URL</label>
+  <input id="updateUrl" placeholder="https://raw.githubusercontent.com/.../VTO_Watcher_4.2.5.zip">
   <div class="muted">
-    This must exactly match the ZIP filename/object key inside your private
-    <strong>vto-watcher-updates</strong> R2 bucket.
+    Paste the direct public GitHub ZIP link here. The extension opens this link when the user clicks DOWNLOAD UPDATE.
   </div>
-
-  <label>Download filename (optional)</label>
-  <input id="updateFilename" placeholder="VTO_Watcher_V4_2_4_Update.zip">
 
   <button class="blue" id="savePolicy">Save release policy</button>
   <button class="secondary" id="loadPolicy">Reload policy</button>
@@ -492,7 +488,7 @@ $("licenseRows").onclick = event => {
   if (action === "versions") {
     const current = Number(button.dataset.v || 4);
     const input = prompt(
-      "Max major version access:\\n4 = V4 only\\n5 = through V5\\n6 = through V6\\n999 = all future",
+      "Max major version access:\n4 = V4 only\n5 = through V5\n6 = through V6\n999 = all future",
       String(current)
     );
 
@@ -523,8 +519,7 @@ async function loadPolicy() {
   $("minimumVersion").value = p.minimumVersion || "4.0.0";
   $("blockedVersions").value = (p.blockedVersions || []).join(", ");
   $("updateMessage").value = p.updateMessage || "";
-  $("updateObjectKey").value = p.updateObjectKey || "";
-  $("updateFilename").value = p.updateFilename || "";
+  $("updateUrl").value = p.updateUrl || "";
 
   return data;
 }
@@ -540,8 +535,9 @@ $("savePolicy").onclick = () => run(async () => {
       blockedVersions:$("blockedVersions").value
         .split(",").map(x => x.trim()).filter(Boolean),
       updateMessage:$("updateMessage").value.trim(),
-      updateObjectKey:$("updateObjectKey").value.trim(),
-      updateFilename:$("updateFilename").value.trim()
+      updateUrl:$("updateUrl").value.trim(),
+      updateObjectKey:"",
+      updateFilename:""
     })
   });
 
