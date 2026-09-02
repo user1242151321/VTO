@@ -1,0 +1,11 @@
+name = "vto-license-server"
+main = "worker.js"
+compatibility_date = "2026-09-01"
+
+[[kv_namespaces]]
+binding = "LICENSES"
+id = "c0b86e1e16ed4d5e9bb9d8a354455262"
+
+[[r2_buckets]]
+binding = "UPDATES"
+bucket_name = "vto-watcher-updates"

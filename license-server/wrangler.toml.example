@@ -1,0 +1,16 @@
+name = "vto-license-server"
+main = "worker.js"
+compatibility_date = "2026-09-01"
+
+# Create a Workers KV namespace, then place its ID here.
+[[kv_namespaces]]
+binding = "LICENSES"
+id = "PUT_YOUR_KV_NAMESPACE_ID_HERE"
+
+# Do NOT put ADMIN_SECRET in this file.
+# Set it with:
+#   npx wrangler secret put ADMIN_SECRET
+
+[[r2_buckets]]
+binding = "UPDATES"
+bucket_name = "vto-watcher-updates"

@@ -275,6 +275,7 @@ async function validateRemote(stored) {
     const details = err.details || {};
     await persistVersionInfo(details);
 
+    // Any definite client rejection locks immediately.
     if (err.status && err.status >= 400 && err.status < 500) {
       await chrome.storage.local.set({
         licenseValid: false,
@@ -291,6 +292,8 @@ async function validateRemote(stored) {
       };
     }
 
+    // Temporary network/server outage:
+    // short grace only for a previously validated device.
     const now = Date.now();
     const withinGrace =
       stored.lastLicenseValidAt &&
@@ -400,6 +403,7 @@ async function licenseStatus(force = false) {
 
   return validateRemote(stored);
 }
+
 
 async function requestProtectedUpdateDownload() {
   if (!serverConfigured()) {
