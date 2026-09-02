@@ -4,58 +4,423 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#07111f">
+  <meta name="robots" content="noindex,nofollow,noarchive">
   <title>Owner Admin — VTO Watcher</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <style>
-    .admin-page { min-height: 100vh; display: grid; place-items: center; padding: 70px 20px; }
-    .admin-shell { width: min(720px, 100%); }
-    .admin-back { display: inline-flex; margin-bottom: 24px; color: #8ba0b5; font-size: 12px; font-weight: 700; }
-    .admin-back:hover { color: white; }
-    .admin-card { padding: 34px; border: 1px solid var(--line); border-radius: 18px; background: rgba(12,25,41,.9); box-shadow: var(--shadow); }
-    .admin-card h1 { margin: 14px 0 12px; font-size: clamp(34px, 6vw, 52px); letter-spacing: -.05em; }
-    .admin-card > p { margin: 0; color: var(--muted); line-height: 1.7; font-size: 13px; }
-    .admin-warning { margin: 26px 0; padding: 15px; display: grid; grid-template-columns: 28px 1fr; gap: 10px; border: 1px solid rgba(255,190,92,.15); border-radius: 11px; background: rgba(255,190,92,.05); }
-    .admin-warning strong { color: #ffd18b; font-size: 11px; }
-    .admin-warning p { margin: 4px 0 0; color: #9b8d7a; font-size: 10px; line-height: 1.6; }
-    .admin-actions { display: flex; gap: 10px; flex-wrap: wrap; }
-    .admin-info { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); display: grid; gap: 12px; }
-    .admin-row { display: flex; justify-content: space-between; gap: 20px; font-size: 10px; }
-    .admin-row span { color: #73889d; }
-    .admin-row strong { text-align: right; font-size: 10px; }
+    .admin-body { min-height: 100vh; }
+    .admin-header { border-bottom-color: var(--line); }
+    .admin-nav { grid-template-columns: 1fr auto; }
+    .owner-tag { margin-left: 2px; padding: 4px 8px; border: 1px solid rgba(84,240,165,.18); border-radius: 999px; color: var(--green); background: rgba(84,240,165,.06); font-size: 8px; letter-spacing: .12em; }
+    .admin-main { width: min(1180px, calc(100% - 40px)); margin: 0 auto; padding: 72px 0 90px; }
+    .admin-login-wrap { min-height: calc(100vh - 170px); display: grid; place-items: center; }
+    .admin-login { width: min(470px, 100%); padding: 30px; border: 1px solid var(--line); border-radius: 19px; background: linear-gradient(145deg, rgba(255,255,255,.03), rgba(255,255,255,.012)); box-shadow: var(--shadow); }
+    .admin-login h1 { margin: 13px 0 10px; font-size: 38px; letter-spacing: -.05em; }
+    .admin-login > p { margin: 0 0 24px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+    .admin-lock { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid rgba(84,240,165,.18); border-radius: 13px; color: var(--green); background: rgba(84,240,165,.07); font-weight: 900; }
+    .field { display: grid; gap: 6px; margin-bottom: 11px; }
+    .field label { color: #8ca1b6; font-size: 10px; font-weight: 700; }
+    .field input, .field select, .field textarea { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; outline: none; color: #f5f9ff; background: #091522; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: rgba(84,240,165,.4); box-shadow: 0 0 0 3px rgba(84,240,165,.06); }
+    .field textarea { min-height: 86px; resize: vertical; }
+    .login-note { margin-top: 14px; color: #60768c; font-size: 9px; line-height: 1.6; }
+    .login-error { display: none; margin-bottom: 12px; padding: 10px 12px; border: 1px solid rgba(255,114,114,.2); border-radius: 10px; color: #ffc0c0; background: rgba(255,114,114,.06); font-size: 11px; }
+    .login-error.show { display: block; }
+    .admin-dashboard { display: none; }
+    .admin-dashboard.show { display: block; }
+    .admin-top { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 26px; }
+    .admin-top h1 { margin: 10px 0 7px; font-size: clamp(38px, 6vw, 56px); letter-spacing: -.055em; }
+    .admin-top p { margin: 0; color: var(--muted); font-size: 12px; }
+    .session-pill { padding: 9px 12px; border: 1px solid rgba(84,240,165,.15); border-radius: 10px; color: #b9f5d4; background: rgba(84,240,165,.05); font-size: 9px; font-weight: 700; white-space: nowrap; }
+    .metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    .metric-card { padding: 17px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,.018); }
+    .metric-card span { display: block; color: #71869c; font-size: 9px; text-transform: uppercase; letter-spacing: .09em; }
+    .metric-card strong { display: block; margin-top: 8px; font-size: 21px; }
+    .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .admin-card { padding: 21px; border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(145deg, rgba(255,255,255,.026), rgba(255,255,255,.012)); }
+    .admin-card.full { grid-column: 1 / -1; }
+    .admin-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 18px; }
+    .admin-card h2 { margin: 0; font-size: 16px; }
+    .admin-card-sub { margin: 5px 0 0; color: #74899e; font-size: 10px; line-height: 1.5; }
+    .admin-badge { padding: 5px 8px; border-radius: 999px; color: var(--green); background: rgba(84,240,165,.07); font-size: 8px; font-weight: 800; }
+    .form-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; }
+    .form-grid.two { grid-template-columns: 1fr 1fr; }
+    .admin-button { border: 0; border-radius: 9px; padding: 10px 13px; cursor: pointer; font-size: 10px; font-weight: 800; }
+    .admin-button.primary { color: #04120c; background: var(--green); }
+    .admin-button.secondary { color: #dce7f1; background: #17283d; border: 1px solid var(--line); }
+    .admin-button.danger { color: #fff; background: #8a3440; }
+    .admin-button.blue { color: #06111c; background: var(--cyan); }
+    .admin-toolbar { display: flex; gap: 7px; flex-wrap: wrap; }
+    .created-box { display: none; margin-top: 14px; padding: 14px; border: 1px solid rgba(84,240,165,.25); border-radius: 12px; background: rgba(84,240,165,.05); }
+    .created-box.show { display: block; }
+    .created-box strong { color: var(--green); font-size: 9px; letter-spacing: .08em; }
+    .created-key { margin: 9px 0; padding: 11px; border-radius: 8px; background: #07131e; font-family: Consolas, monospace; font-size: 14px; font-weight: 800; word-break: break-all; user-select: all; }
+    .admin-result { display: none; margin-top: 12px; padding: 11px; border: 1px solid rgba(84,240,165,.14); border-radius: 9px; color: #c5f6dc; background: rgba(84,240,165,.045); font-family: Consolas, monospace; font-size: 9px; white-space: pre-wrap; word-break: break-word; }
+    .admin-result.show { display: block; }
+    .admin-result.error { border-color: rgba(255,114,114,.2); color: #ffc2c2; background: rgba(255,114,114,.055); }
+    .license-search { width: 100%; margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; outline: none; color: #fff; background: #091522; }
+    .table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+    .admin-table { width: 100%; min-width: 900px; border-collapse: collapse; }
+    .admin-table th, .admin-table td { padding: 11px 10px; border-bottom: 1px solid var(--line); text-align: left; font-size: 9px; }
+    .admin-table th { color: #71869c; background: #0b1828; text-transform: uppercase; letter-spacing: .08em; }
+    .admin-table td { color: #b5c6d6; }
+    .license-id { color: #7d93a9; font-family: Consolas, monospace; }
+    .license-status { display: inline-flex; padding: 4px 7px; border-radius: 999px; font-size: 8px; font-weight: 800; }
+    .license-status.active { color: #adf5cf; background: rgba(84,240,165,.08); }
+    .license-status.revoked { color: #ffc0c0; background: rgba(255,114,114,.08); }
+    .license-status.expired { color: #ffd18b; background: rgba(255,190,92,.08); }
+    .row-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+    .row-actions .admin-button { padding: 6px 7px; font-size: 8px; }
+    @media (max-width: 820px) {
+      .admin-grid, .metric-grid, .form-grid, .form-grid.two { grid-template-columns: 1fr; }
+      .admin-card.full { grid-column: auto; }
+      .admin-top { align-items: flex-start; flex-direction: column; }
+      .admin-main { width: min(100% - 28px, 1180px); padding-top: 50px; }
+    }
   </style>
 </head>
-<body>
-  <main class="admin-page">
-    <div class="admin-shell reveal visible">
-      <a class="admin-back" href="index.html">← Back to VTO Watcher</a>
-      <section class="admin-card">
-        <div class="eyebrow">Owner only</div>
-        <h1>VTO Watcher Admin</h1>
-        <p>The license dashboard is separate from the public website. It controls license creation, revocation, device resets, version access, and release policy.</p>
+<body class="admin-body">
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
 
-        <div class="admin-warning">
-          <div>⚠</div>
-          <div>
-            <strong>Never share your ADMIN_SECRET.</strong>
-            <p>The admin dashboard asks for your Cloudflare Worker URL and admin secret when you open it. The secret should never be added to the extension, website source, or GitHub repository.</p>
-          </div>
-        </div>
-
-        <div class="admin-actions">
-          <a class="button primary large" href="../VTO_License_Admin_GitHub.html">Open License Admin</a>
-          <a class="button ghost large" href="https://github.com/user1242151321/VTO" target="_blank" rel="noopener">Open private repo</a>
-        </div>
-
-        <div class="admin-info">
-          <div class="admin-row"><span>License backend</span><strong>Cloudflare Worker + KV</strong></div>
-          <div class="admin-row"><span>Update downloads</span><strong>GitHub</strong></div>
-          <div class="admin-row"><span>Extension source</span><strong>Private VTO repository</strong></div>
-        </div>
-      </section>
+  <header class="site-header admin-header">
+    <div class="nav-wrap admin-nav">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">V</span>
+        <span>VTO Watcher</span>
+        <span class="owner-tag">OWNER</span>
+      </a>
+      <a class="button ghost" href="index.html">← Public site</a>
     </div>
+  </header>
+
+  <main class="admin-main">
+    <section class="admin-login-wrap" id="loginView">
+      <form class="admin-login" id="loginForm">
+        <div class="admin-lock">V</div>
+        <div class="eyebrow" style="margin-top:24px">Private owner access</div>
+        <h1>Admin Console</h1>
+        <p>Manage VTO Watcher licenses, devices and version access. Your admin secret is checked directly by the Cloudflare license server.</p>
+        <div class="login-error" id="loginError"></div>
+        <div class="field">
+          <label for="adminSecret">Admin secret</label>
+          <input id="adminSecret" type="password" required autocomplete="current-password" placeholder="Enter your private admin secret">
+        </div>
+        <button class="button primary" style="width:100%;border:0;cursor:pointer" type="submit" id="loginButton">Unlock admin</button>
+        <div class="login-note">Your secret is kept only in this browser tab's memory. It is not written to the page source, GitHub, localStorage, or the extension.</div>
+      </form>
+    </section>
+
+    <section class="admin-dashboard" id="dashboardView">
+      <div class="admin-top">
+        <div>
+          <div class="eyebrow">Owner console</div>
+          <h1>Admin Dashboard</h1>
+          <p>Everything important for VTO Watcher licensing in one place.</p>
+        </div>
+        <div class="admin-toolbar">
+          <div class="session-pill">● Authenticated for this tab</div>
+          <button class="admin-button secondary" id="lockButton">Lock admin</button>
+        </div>
+      </div>
+
+      <div class="metric-grid">
+        <div class="metric-card"><span>Total licenses</span><strong id="metricTotal">—</strong></div>
+        <div class="metric-card"><span>Active</span><strong id="metricActive">—</strong></div>
+        <div class="metric-card"><span>Revoked</span><strong id="metricRevoked">—</strong></div>
+        <div class="metric-card"><span>Latest build</span><strong id="metricVersion">—</strong></div>
+      </div>
+
+      <div class="admin-grid">
+        <article class="admin-card">
+          <div class="admin-card-head">
+            <div><h2>Create license</h2><p class="admin-card-sub">The full key is shown only once after creation.</p></div>
+            <span class="admin-badge">LICENSES</span>
+          </div>
+          <div class="form-grid">
+            <div class="field"><label>Label / person</label><input id="newLabel" placeholder="Example: John"></div>
+            <div class="field"><label>Days (0 = lifetime)</label><input id="newDays" type="number" value="30" min="0"></div>
+            <div class="field"><label>Max devices</label><input id="newDevices" type="number" value="1" min="1" max="25"></div>
+          </div>
+          <div class="field"><label>Version access</label><select id="newAccess"><option value="4">V4 only</option><option value="5">Through V5</option><option value="6">Through V6</option><option value="999">All future versions</option></select></div>
+          <button class="admin-button primary" id="createLicense">Create license</button>
+          <div class="created-box" id="createdBox"><strong>NEW LICENSE KEY — COPY IT NOW</strong><div class="created-key" id="createdKey"></div><button class="admin-button secondary" id="copyKey">Copy key</button></div>
+          <div class="admin-result" id="createResult"></div>
+        </article>
+
+        <article class="admin-card">
+          <div class="admin-card-head">
+            <div><h2>Version gates</h2><p class="admin-card-sub">GitHub hosts updates. These settings control which installed versions licenses may use.</p></div>
+            <span class="admin-badge">RELEASES</span>
+          </div>
+          <div class="form-grid two">
+            <div class="field"><label>Latest version</label><input id="latestVersion" placeholder="4.2.6"></div>
+            <div class="field"><label>Minimum allowed</label><input id="minimumVersion" placeholder="4.0.0"></div>
+          </div>
+          <div class="field"><label>Blocked exact versions</label><input id="blockedVersions" placeholder="4.2.1, 4.2.2"></div>
+          <div class="field"><label>Message</label><textarea id="releaseMessage" placeholder="Please update to the latest version."></textarea></div>
+          <div class="admin-toolbar"><button class="admin-button primary" id="savePolicy">Save gates</button><button class="admin-button secondary" id="reloadPolicy">Reload</button></div>
+          <div class="admin-result" id="policyResult"></div>
+        </article>
+
+        <article class="admin-card full">
+          <div class="admin-card-head">
+            <div><h2>Licenses</h2><p class="admin-card-sub">Search, revoke, reset devices, extend expiration, or change version access.</p></div>
+            <button class="admin-button secondary" id="refreshLicenses">Refresh</button>
+          </div>
+          <input class="license-search" id="licenseSearch" placeholder="Search label or license ID">
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Status</th><th>Label</th><th>License ID</th><th>Expires</th><th>Devices</th><th>Access</th><th>Actions</th></tr></thead>
+              <tbody id="licenseRows"><tr><td colspan="7">Unlock admin to load licenses.</td></tr></tbody>
+            </table>
+          </div>
+          <div class="admin-result" id="listResult"></div>
+        </article>
+      </div>
+    </section>
   </main>
+
+  <script>
+    const WORKER_URL = "https://vto-license-server.vto-license-ks.workers.dev";
+    const RELEASE_FEED = "https://raw.githubusercontent.com/user1242151321/test/main/updates/latest.json";
+    let adminSecret = "";
+    let licenses = [];
+    const $ = id => document.getElementById(id);
+
+    async function request(path, options = {}) {
+      if (!adminSecret) throw new Error("Admin is locked.");
+      const response = await fetch(WORKER_URL + path, {
+        ...options,
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + adminSecret,
+          ...(options.headers || {})
+        }
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || data.error || "Request failed");
+      return data;
+    }
+
+    function showResult(id, text, error = false) {
+      const el = $(id);
+      el.classList.add("show");
+      el.classList.toggle("error", error);
+      el.textContent = typeof text === "string" ? text : JSON.stringify(text, null, 2);
+    }
+
+    function clearResult(id) {
+      const el = $(id);
+      el.classList.remove("show", "error");
+      el.textContent = "";
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function licenseStatus(x) {
+      if (x.revoked) return "revoked";
+      if (x.expiresAt && new Date(x.expiresAt).getTime() < Date.now()) return "expired";
+      return "active";
+    }
+
+    function formatDate(value) {
+      if (!value) return "Lifetime";
+      const d = new Date(value);
+      return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleString();
+    }
+
+    function accessText(x) {
+      const max = Number(x.maxMajorVersion || 4);
+      return max >= 99 ? "All future" : "Through V" + max;
+    }
+
+    function updateMetrics() {
+      const states = licenses.map(licenseStatus);
+      $("metricTotal").textContent = licenses.length;
+      $("metricActive").textContent = states.filter(x => x === "active").length;
+      $("metricRevoked").textContent = states.filter(x => x === "revoked").length;
+    }
+
+    function renderLicenses() {
+      updateMetrics();
+      const query = $("licenseSearch").value.trim().toLowerCase();
+      const filtered = licenses.filter(x => !query || String(x.label || "").toLowerCase().includes(query) || String(x.licenseId || "").toLowerCase().includes(query));
+      $("licenseRows").innerHTML = filtered.map(x => {
+        const status = licenseStatus(x);
+        const id = escapeHtml(x.licenseId);
+        const action = x.revoked ? "unrevoke" : "revoke";
+        const actionLabel = x.revoked ? "Unrevoke" : "Revoke";
+        const actionClass = x.revoked ? "secondary" : "danger";
+        return '<tr>' +
+          '<td><span class="license-status ' + status + '">' + status.toUpperCase() + '</span></td>' +
+          '<td>' + escapeHtml(x.label || "—") + '</td>' +
+          '<td class="license-id">' + id + '</td>' +
+          '<td>' + escapeHtml(formatDate(x.expiresAt)) + '</td>' +
+          '<td>' + x.activeDevices + '/' + x.maxDevices + '</td>' +
+          '<td>' + escapeHtml(accessText(x)) + '</td>' +
+          '<td><div class="row-actions">' +
+          '<button class="admin-button ' + actionClass + '" data-action="' + action + '" data-id="' + id + '">' + actionLabel + '</button>' +
+          '<button class="admin-button secondary" data-action="reset" data-id="' + id + '">Reset devices</button>' +
+          '<button class="admin-button secondary" data-action="extend" data-id="' + id + '">+30 days</button>' +
+          '<button class="admin-button secondary" data-action="lifetime" data-id="' + id + '">Lifetime</button>' +
+          '<button class="admin-button blue" data-action="access" data-id="' + id + '" data-version="' + Number(x.maxMajorVersion || 4) + '">Access</button>' +
+          '</div></td></tr>';
+      }).join("") || '<tr><td colspan="7">No matching licenses.</td></tr>';
+    }
+
+    async function refreshLicenses() {
+      const data = await request("/admin/list", { method: "GET" });
+      licenses = data.licenses || [];
+      renderLicenses();
+    }
+
+    async function loadPolicy() {
+      const data = await request("/admin/release-policy", { method: "GET" });
+      const p = data.policy || {};
+      $("latestVersion").value = p.latestVersion || "";
+      $("minimumVersion").value = p.minimumVersion || "";
+      $("blockedVersions").value = (p.blockedVersions || []).join(", ");
+      $("releaseMessage").value = p.updateMessage || "";
+    }
+
+    async function unlock(secret) {
+      adminSecret = secret;
+      await refreshLicenses();
+      await loadPolicy();
+      $("loginView").style.display = "none";
+      $("dashboardView").classList.add("show");
+      $("adminSecret").value = "";
+      try {
+        const response = await fetch(RELEASE_FEED, { cache: "no-store" });
+        const release = await response.json();
+        $("metricVersion").textContent = "v" + (release.latestVersion || "—");
+      } catch (_) {
+        $("metricVersion").textContent = "—";
+      }
+    }
+
+    function lockAdmin() {
+      adminSecret = "";
+      licenses = [];
+      $("dashboardView").classList.remove("show");
+      $("loginView").style.display = "grid";
+      $("adminSecret").focus();
+    }
+
+    $("loginForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const secret = $("adminSecret").value;
+      const button = $("loginButton");
+      const error = $("loginError");
+      error.classList.remove("show");
+      button.textContent = "Checking…";
+      button.disabled = true;
+      try {
+        await unlock(secret);
+      } catch (e) {
+        adminSecret = "";
+        error.textContent = e.message === "Invalid admin secret." ? "That admin secret is not valid." : e.message;
+        error.classList.add("show");
+      } finally {
+        button.textContent = "Unlock admin";
+        button.disabled = false;
+      }
+    });
+
+    $("lockButton").onclick = lockAdmin;
+    $("licenseSearch").oninput = renderLicenses;
+    $("refreshLicenses").onclick = async () => {
+      try { await refreshLicenses(); clearResult("listResult"); }
+      catch (e) { showResult("listResult", e.message, true); }
+    };
+
+    $("createLicense").onclick = async () => {
+      try {
+        const data = await request("/admin/create", {
+          method: "POST",
+          body: JSON.stringify({
+            label: $("newLabel").value.trim(),
+            days: Number($("newDays").value || 0),
+            maxDevices: Number($("newDevices").value || 1),
+            maxMajorVersion: Number($("newAccess").value || 4)
+          })
+        });
+        $("createdKey").textContent = data.key || "";
+        $("createdBox").classList.add("show");
+        showResult("createResult", "License created for " + (data.label || "unlabeled user") + ".");
+        await refreshLicenses();
+      } catch (e) {
+        showResult("createResult", e.message, true);
+      }
+    };
+
+    $("copyKey").onclick = async () => {
+      await navigator.clipboard.writeText($("createdKey").textContent);
+      $("copyKey").textContent = "Copied";
+      setTimeout(() => $("copyKey").textContent = "Copy key", 1200);
+    };
+
+    $("reloadPolicy").onclick = async () => {
+      try { await loadPolicy(); clearResult("policyResult"); }
+      catch (e) { showResult("policyResult", e.message, true); }
+    };
+
+    $("savePolicy").onclick = async () => {
+      try {
+        await request("/admin/release-policy", {
+          method: "POST",
+          body: JSON.stringify({
+            latestVersion: $("latestVersion").value.trim(),
+            minimumVersion: $("minimumVersion").value.trim(),
+            blockedVersions: $("blockedVersions").value.split(",").map(x => x.trim()).filter(Boolean),
+            updateMessage: $("releaseMessage").value.trim(),
+            updateUrl: "",
+            updateObjectKey: "",
+            updateFilename: ""
+          })
+        });
+        showResult("policyResult", "Version gates saved.");
+      } catch (e) {
+        showResult("policyResult", e.message, true);
+      }
+    };
+
+    $("licenseRows").onclick = async event => {
+      const button = event.target.closest("button[data-action]");
+      if (!button) return;
+      const id = button.dataset.id;
+      const action = button.dataset.action;
+      try {
+        if (action === "revoke" || action === "unrevoke") {
+          await request("/admin/" + action, { method: "POST", body: JSON.stringify({ licenseId: id }) });
+        } else if (action === "reset") {
+          await request("/admin/reset-devices", { method: "POST", body: JSON.stringify({ licenseId: id }) });
+        } else if (action === "extend") {
+          await request("/admin/extend", { method: "POST", body: JSON.stringify({ licenseId: id, days: 30 }) });
+        } else if (action === "lifetime") {
+          await request("/admin/extend", { method: "POST", body: JSON.stringify({ licenseId: id, lifetime: true }) });
+        } else if (action === "access") {
+          const value = prompt("Max major version (4, 5, 6, or 999 for all future):", button.dataset.version || "4");
+          if (value === null) return;
+          await request("/admin/set-version-access", { method: "POST", body: JSON.stringify({ licenseId: id, maxMajorVersion: Number(value) }) });
+        }
+        await refreshLicenses();
+        clearResult("listResult");
+      } catch (e) {
+        showResult("listResult", e.message, true);
+      }
+    };
+  </script>
 </body>
 </html>
