@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Wrangler local state/cache
+.wrangler/
+**/.wrangler/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS/editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Temporary archives/build leftovers
+*.tmp
+*.bak
