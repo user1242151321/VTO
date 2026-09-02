@@ -29,9 +29,62 @@ function serverConfigured() {
   return /^https:\/\//i.test(url) && !url.includes("YOUR-WORKER-URL");
 }
 
-
 function extensionVersion() {
   return chrome.runtime.getManifest().version;
+}
+
+const GITHUB_UPDATE_MANIFEST_URL =
+  "https://raw.githubusercontent.com/user1242151321/test/main/updates/latest.json";
+
+function parseSemver(version) {
+  return String(version || "0.0.0")
+    .replace(/^v/i, "")
+    .split(".")
+    .slice(0, 3)
+    .map(part => Number(String(part).match(/^\d+/)?.[0] || 0));
+}
+
+function compareSemver(a, b) {
+  const av = parseSemver(a);
+  const bv = parseSemver(b);
+  while (av.length < 3) av.push(0);
+  while (bv.length < 3) bv.push(0);
+  for (let i = 0; i < 3; i++) {
+    if (av[i] > bv[i]) return 1;
+    if (av[i] < bv[i]) return -1;
+  }
+  return 0;
+}
+
+async function mergeGithubUpdateInfo(result = {}) {
+  try {
+    const response = await fetch(GITHUB_UPDATE_MANIFEST_URL, { cache: "no-store" });
+    if (!response.ok) return result;
+
+    const info = await response.json();
+    const latestVersion = String(info.latestVersion || "").trim();
+    const minimumVersion = String(info.minimumVersion || "0.0.0").trim();
+    const currentVersion = extensionVersion();
+
+    if (!latestVersion) return result;
+
+    const updateAvailable = compareSemver(currentVersion, latestVersion) < 0;
+    const updateRequired = compareSemver(currentVersion, minimumVersion) < 0;
+
+    return {
+      ...result,
+      updateAvailable,
+      updateRequired,
+      latestVersion,
+      minimumVersion,
+      updateMessage: String(info.message || "").trim() || null,
+      updateUrl: String(info.downloadUrl || "").trim() || null,
+      updateObjectKey: null,
+      updateDownloadReady: Boolean(info.downloadUrl)
+    };
+  } catch (_) {
+    return result;
+  }
 }
 
 async function updateActionIndicator(result = {}) {
@@ -181,11 +234,12 @@ async function activateLicense(key) {
   const deviceId = await getDeviceId();
 
   try {
-    const result = await postJson("/activate", {
+    const serverResult = await postJson("/activate", {
       key: cleanKey,
       deviceId,
       extensionVersion: extensionVersion()
     });
+    const result = await mergeGithubUpdateInfo(serverResult);
 
     const now = Date.now();
 
@@ -242,12 +296,13 @@ async function validateRemote(stored) {
   const deviceId = await getDeviceId();
 
   try {
-    const result = await postJson("/validate", {
+    const serverResult = await postJson("/validate", {
       licenseId: stored.licenseId,
       activationToken: stored.activationToken,
       deviceId,
       extensionVersion: extensionVersion()
     });
+    const result = await mergeGithubUpdateInfo(serverResult);
 
     const now = Date.now();
 
@@ -275,7 +330,6 @@ async function validateRemote(stored) {
     const details = err.details || {};
     await persistVersionInfo(details);
 
-    // Any definite client rejection locks immediately.
     if (err.status && err.status >= 400 && err.status < 500) {
       await chrome.storage.local.set({
         licenseValid: false,
@@ -292,8 +346,6 @@ async function validateRemote(stored) {
       };
     }
 
-    // Temporary network/server outage:
-    // short grace only for a previously validated device.
     const now = Date.now();
     const withinGrace =
       stored.lastLicenseValidAt &&
@@ -403,7 +455,6 @@ async function licenseStatus(force = false) {
 
   return validateRemote(stored);
 }
-
 
 async function requestProtectedUpdateDownload() {
   if (!serverConfigured()) {
