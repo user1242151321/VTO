@@ -26,7 +26,7 @@ const UPDATE_STEPS = [
   "VTO Watcher manual update:",
   "1. Download the update ZIP.",
   "2. Extract it.",
-  "3. Copy the files from the new extension folder over your existing VTO extension folder.",
+  "3. Replace the files in your VTO extension folder.",
   "4. Open chrome://extensions.",
   "5. Press Reload on VTO Watcher.",
   "6. Open the extension and confirm the new version is shown."
@@ -34,23 +34,22 @@ const UPDATE_STEPS = [
 
 function setMessage(text, good = false) {
   messageEl.textContent = text;
-  messageEl.style.background = good ? "#065f46" : "#374151";
+  messageEl.style.background = good
+    ? "linear-gradient(90deg, rgba(16,86,64,.88), rgba(18,61,84,.72))"
+    : "linear-gradient(90deg, rgba(14,62,54,.85), rgba(19,47,62,.65))";
 }
 
 function formatExpiry(value) {
   if (!value) return "No expiration";
   const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleString();
+  return Number.isNaN(d.getTime())
+    ? String(value)
+    : d.toLocaleDateString() + " " + d.toLocaleTimeString();
 }
 
 function showUpdate(status) {
-  const required =
-    Boolean(status?.updateRequired) ||
-    status?.reason === "update_required";
-
-  const available =
-    required ||
-    Boolean(status?.updateAvailable);
+  const required = Boolean(status?.updateRequired) || status?.reason === "update_required";
+  const available = required || Boolean(status?.updateAvailable);
 
   if (!available) {
     updateBox.classList.add("hidden");
@@ -61,45 +60,31 @@ function showUpdate(status) {
 
   updateBox.classList.remove("hidden");
   updateBox.classList.toggle("required", required);
-
-  updateHeading.textContent =
-    required ? "⚠ UPDATE REQUIRED" : "⬆ UPDATE AVAILABLE";
+  updateHeading.textContent = required ? "UPDATE REQUIRED" : "UPDATE AVAILABLE";
 
   const parts = [];
-
-  if (status.latestVersion) {
-    parts.push(`Latest: v${status.latestVersion}.`);
-  }
-
+  if (status.latestVersion) parts.push(`Latest: v${status.latestVersion}.`);
   if (status.updateMessage) {
     parts.push(status.updateMessage);
   } else {
-    parts.push(
-      required
-        ? "This version has been disabled by the owner."
-        : "A newer VTO Watcher version is available."
-    );
+    parts.push(required
+      ? "This version has been disabled by the owner."
+      : "A newer VTO Watcher version is available.");
   }
 
   updateText.textContent = parts.join(" ");
-
   currentUpdateUrl = status.updateUrl || null;
 
   updateBtn.classList.toggle("hidden", !currentUpdateUrl);
   noUpdateUrl.classList.toggle("hidden", Boolean(currentUpdateUrl));
 
   if (!currentUpdateUrl) {
-    noUpdateUrl.textContent =
-      "The GitHub update download is not available yet.";
+    noUpdateUrl.textContent = "The GitHub update download is not available yet.";
   }
 }
 
 async function refreshStatus(force = true) {
-  const status = await chrome.runtime.sendMessage({
-    type: "licenseStatus",
-    force
-  });
-
+  const status = await chrome.runtime.sendMessage({ type: "licenseStatus", force });
   showUpdate(status);
 
   if (status.valid) {
@@ -107,9 +92,7 @@ async function refreshStatus(force = true) {
     activeBox.classList.remove("hidden");
 
     setMessage(
-      status.offlineGrace
-        ? "LICENSE ACTIVE — temporary offline grace"
-        : "LICENSE ACTIVE",
+      status.offlineGrace ? "License active — temporary offline grace" : "License active",
       true
     );
 
@@ -118,97 +101,86 @@ async function refreshStatus(force = true) {
     deviceEl.textContent = (status.deviceId || "").slice(0, 8) || "—";
 
     const maxMajor = Number(status.maxMajorVersion || 4);
-    versionAccessEl.textContent =
-      maxMajor >= 99 ? "All future" : `Through V${maxMajor}`;
+    versionAccessEl.textContent = maxMajor >= 99 ? "All future" : `Through V${maxMajor}`;
   } else {
     activeBox.classList.add("hidden");
     activateBox.classList.remove("hidden");
 
     if (status.reason === "setup_required") {
-      setMessage("OWNER SETUP REQUIRED: configure license_config.js with your Worker URL.");
+      setMessage("Owner setup required: configure the license server URL.");
     } else if (status.reason === "expired") {
-      setMessage("LICENSE EXPIRED");
+      setMessage("License expired");
     } else if (status.reason === "update_required") {
-      setMessage(status.message || "UPDATE REQUIRED");
+      setMessage(status.message || "Update required");
     } else if (status.reason === "version_not_allowed") {
-      setMessage(status.message || "THIS LICENSE DOES NOT INCLUDE THIS VERSION");
+      setMessage(status.message || "This license does not include this version");
     } else {
-      setMessage(status.message || "LICENSE REQUIRED");
+      setMessage(status.message || "This device has not been activated.");
     }
   }
 }
 
-activateBtn.addEventListener("click", async () => {
+activateBtn?.addEventListener("click", async () => {
   const key = keyInput.value.trim();
-
   if (!key) {
     setMessage("Enter a license key.");
     return;
   }
 
   activateBtn.disabled = true;
+  activateBtn.textContent = "Activating…";
   setMessage("Activating…");
 
-  const result = await chrome.runtime.sendMessage({
-    type: "activateLicense",
-    key
-  });
+  try {
+    const result = await chrome.runtime.sendMessage({ type: "activateLicense", key });
+    showUpdate(result);
 
-  activateBtn.disabled = false;
-  showUpdate(result);
+    if (!result.ok || !result.valid) {
+      setMessage(result.message || "Activation failed.");
+      return;
+    }
 
-  if (!result.ok || !result.valid) {
-    setMessage(result.message || "Activation failed.");
-    return;
+    keyInput.value = "";
+    await refreshStatus(false);
+  } finally {
+    activateBtn.disabled = false;
+    activateBtn.textContent = "Activate";
   }
-
-  keyInput.value = "";
-  await refreshStatus(false);
 });
 
-keyInput.addEventListener("keydown", event => {
+keyInput?.addEventListener("keydown", event => {
   if (event.key === "Enter") activateBtn.click();
 });
 
-deactivateBtn.addEventListener("click", async () => {
+deactivateBtn?.addEventListener("click", async () => {
   deactivateBtn.disabled = true;
+  deactivateBtn.textContent = "Deactivating…";
   setMessage("Deactivating…");
-  await chrome.runtime.sendMessage({ type: "deactivateLicense" });
-  deactivateBtn.disabled = false;
-  await refreshStatus(false);
+
+  try {
+    await chrome.runtime.sendMessage({ type: "deactivateLicense" });
+    await refreshStatus(false);
+  } finally {
+    deactivateBtn.disabled = false;
+    deactivateBtn.textContent = "Deactivate";
+  }
 });
 
-openBtn.addEventListener("click", () => {
+openBtn?.addEventListener("click", () => {
   chrome.tabs.create({ url: "https://atoz.amazon.work/" });
 });
 
-updateBtn.addEventListener("click", async () => {
-  if (!currentUpdateUrl) {
-    setMessage("No GitHub update download is available yet.");
-    return;
-  }
-
-  updateBtn.disabled = true;
-  const originalText = updateBtn.textContent;
-  updateBtn.textContent = "Starting GitHub download…";
-
-  try {
-    await chrome.tabs.create({ url: currentUpdateUrl });
-    updateBtn.textContent = "✅ DOWNLOAD STARTED";
-    setTimeout(() => {
-      updateBtn.textContent = originalText;
-    }, 1800);
-  } finally {
-    updateBtn.disabled = false;
-  }
+updateBtn?.addEventListener("click", () => {
+  if (!currentUpdateUrl) return;
+  chrome.tabs.create({ url: currentUpdateUrl });
 });
 
-copyStepsBtn.addEventListener("click", async () => {
+copyStepsBtn?.addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(UPDATE_STEPS);
-    copyStepsBtn.textContent = "✅ STEPS COPIED";
+    copyStepsBtn.textContent = "Copied";
     setTimeout(() => {
-      copyStepsBtn.textContent = "📋 Copy update steps";
+      copyStepsBtn.textContent = "Copy update steps";
     }, 1500);
   } catch (_) {
     copyStepsBtn.textContent = "Could not copy";
