@@ -10,7 +10,8 @@
   ],
   "host_permissions": [
     "https://atoz.amazon.work/*",
-    "https://vto-license-server.vto-license-ks.workers.dev/*"
+    "https://vto-license-server.vto-license-ks.workers.dev/*",
+    "https://raw.githubusercontent.com/*"
   ],
   "background": {
     "service_worker": "background.js"
