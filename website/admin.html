@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111f">
+  <title>Owner Admin — VTO Watcher</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .admin-page { min-height: 100vh; display: grid; place-items: center; padding: 70px 20px; }
+    .admin-shell { width: min(720px, 100%); }
+    .admin-back { display: inline-flex; margin-bottom: 24px; color: #8ba0b5; font-size: 12px; font-weight: 700; }
+    .admin-back:hover { color: white; }
+    .admin-card { padding: 34px; border: 1px solid var(--line); border-radius: 18px; background: rgba(12,25,41,.9); box-shadow: var(--shadow); }
+    .admin-card h1 { margin: 14px 0 12px; font-size: clamp(34px, 6vw, 52px); letter-spacing: -.05em; }
+    .admin-card > p { margin: 0; color: var(--muted); line-height: 1.7; font-size: 13px; }
+    .admin-warning { margin: 26px 0; padding: 15px; display: grid; grid-template-columns: 28px 1fr; gap: 10px; border: 1px solid rgba(255,190,92,.15); border-radius: 11px; background: rgba(255,190,92,.05); }
+    .admin-warning strong { color: #ffd18b; font-size: 11px; }
+    .admin-warning p { margin: 4px 0 0; color: #9b8d7a; font-size: 10px; line-height: 1.6; }
+    .admin-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .admin-info { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); display: grid; gap: 12px; }
+    .admin-row { display: flex; justify-content: space-between; gap: 20px; font-size: 10px; }
+    .admin-row span { color: #73889d; }
+    .admin-row strong { text-align: right; font-size: 10px; }
+  </style>
+</head>
+<body>
+  <main class="admin-page">
+    <div class="admin-shell reveal visible">
+      <a class="admin-back" href="index.html">← Back to VTO Watcher</a>
+      <section class="admin-card">
+        <div class="eyebrow">Owner only</div>
+        <h1>VTO Watcher Admin</h1>
+        <p>The license dashboard is separate from the public website. It controls license creation, revocation, device resets, version access, and release policy.</p>
+
+        <div class="admin-warning">
+          <div>⚠</div>
+          <div>
+            <strong>Never share your ADMIN_SECRET.</strong>
+            <p>The admin dashboard asks for your Cloudflare Worker URL and admin secret when you open it. The secret should never be added to the extension, website source, or GitHub repository.</p>
+          </div>
+        </div>
+
+        <div class="admin-actions">
+          <a class="button primary large" href="../VTO_License_Admin_GitHub.html">Open License Admin</a>
+          <a class="button ghost large" href="https://github.com/user1242151321/VTO" target="_blank" rel="noopener">Open private repo</a>
+        </div>
+
+        <div class="admin-info">
+          <div class="admin-row"><span>License backend</span><strong>Cloudflare Worker + KV</strong></div>
+          <div class="admin-row"><span>Update downloads</span><strong>GitHub</strong></div>
+          <div class="admin-row"><span>Extension source</span><strong>Private VTO repository</strong></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
