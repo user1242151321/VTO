@@ -18,7 +18,7 @@ const updateBtn = document.getElementById("updateBtn");
 const noUpdateUrl = document.getElementById("noUpdateUrl");
 const copyStepsBtn = document.getElementById("copyStepsBtn");
 
-let currentUpdateReady = false;
+let currentUpdateUrl = null;
 
 currentVersionEl.textContent = chrome.runtime.getManifest().version;
 
@@ -55,7 +55,7 @@ function showUpdate(status) {
   if (!available) {
     updateBox.classList.add("hidden");
     updateBox.classList.remove("required");
-    currentUpdateReady = false;
+    currentUpdateUrl = null;
     return;
   }
 
@@ -83,14 +83,14 @@ function showUpdate(status) {
 
   updateText.textContent = parts.join(" ");
 
-  currentUpdateReady = Boolean(status.updateDownloadReady);
+  currentUpdateUrl = status.updateUrl || null;
 
-  updateBtn.classList.remove("hidden");
-  noUpdateUrl.classList.toggle("hidden", currentUpdateReady);
+  updateBtn.classList.toggle("hidden", !currentUpdateUrl);
+  noUpdateUrl.classList.toggle("hidden", Boolean(currentUpdateUrl));
 
-  if (!currentUpdateReady) {
+  if (!currentUpdateUrl) {
     noUpdateUrl.textContent =
-      "The owner has not attached an update ZIP in private R2 yet.";
+      "The GitHub update download is not available yet.";
   }
 }
 
@@ -183,20 +183,17 @@ openBtn.addEventListener("click", () => {
 });
 
 updateBtn.addEventListener("click", async () => {
+  if (!currentUpdateUrl) {
+    setMessage("No GitHub update download is available yet.");
+    return;
+  }
+
   updateBtn.disabled = true;
   const originalText = updateBtn.textContent;
-  updateBtn.textContent = "Preparing secure download…";
+  updateBtn.textContent = "Starting GitHub download…";
 
   try {
-    const result = await chrome.runtime.sendMessage({
-      type: "downloadProtectedUpdate"
-    });
-
-    if (!result?.ok) {
-      setMessage(result?.message || "Could not download update.");
-      return;
-    }
-
+    await chrome.tabs.create({ url: currentUpdateUrl });
     updateBtn.textContent = "✅ DOWNLOAD STARTED";
     setTimeout(() => {
       updateBtn.textContent = originalText;
