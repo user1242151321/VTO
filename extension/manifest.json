@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "VTO Watcher",
-  "version": "4.2.5",
-  "description": "Licensed VTO Watcher with GitHub-hosted update downloads and Cloudflare license validation.",
+  "version": "4.2.6",
+  "description": "VTO Watcher with refreshed dark neon popup UI, V brand icon, GitHub-hosted updates, and Cloudflare license validation.",
   "permissions": [
     "notifications",
     "storage",
