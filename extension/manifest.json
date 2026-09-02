@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "VTO Watcher V4.2.4 Private",
+  "version": "4.2.4",
+  "description": "Test update package for validating the private Cloudflare R2 update flow.",
+  "permissions": [
+    "notifications",
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://atoz.amazon.work/*",
+    "https://vto-license-server.vto-license-ks.workers.dev/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "VTO Watcher V4",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://atoz.amazon.work/*"
+      ],
+      "js": [
+        "license_guard.js",
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
