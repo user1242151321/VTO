@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "VTO Watcher V4.2.4 Private",
+  "name": "VTO Watcher",
   "version": "4.2.4",
   "description": "Test update package for validating the private Cloudflare R2 update flow.",
   "permissions": [
@@ -16,7 +16,7 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "VTO Watcher V4",
+    "default_title": "VTO Watcher",
     "default_popup": "popup.html"
   },
   "content_scripts": [
