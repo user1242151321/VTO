@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "VTO Watcher",
-  "version": "4.2.8",
-  "description": "VTO Watcher with website-matched rounded UI, safer VTO clicks, blank-page recovery, GitHub-hosted updates, and Cloudflare license validation.",
+  "version": "4.2.9",
+  "description": "VTO Watcher with no-reload A to Z protection, safer VTO clicks, website-matched UI, GitHub-hosted updates, and Cloudflare license validation.",
   "permissions": [
     "notifications",
     "storage",
@@ -27,8 +27,9 @@
       ],
       "js": [
         "license_guard.js",
+        "reload_guard_429.js",
         "content.js",
-        "content_patch_428.js"
+        "content_patch_429.js"
       ],
       "css": [
         "content.css"
