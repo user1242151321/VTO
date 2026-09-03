@@ -1,6 +1,6 @@
-const RELEASE_FEED = "https://raw.githubusercontent.com/user1242151321/test/main/updates/latest.json";
-const FALLBACK_VERSION = "4.2.6";
-const FALLBACK_DOWNLOAD = "https://raw.githubusercontent.com/user1242151321/test/main/updates/VTO_Watcher_4.2.6.zip";
+const RELEASE_FEED = "https://raw.githubusercontent.com/user1242151321/vtowatcher/main/updates/latest.json";
+const FALLBACK_VERSION = "4.2.7";
+const FALLBACK_DOWNLOAD = "https://user1242151321.github.io/vtowatcher/download-4.2.7.html";
 
 const menuButton = document.getElementById("menuButton");
 const navLinks = document.getElementById("navLinks");
@@ -14,7 +14,6 @@ if (menuButton && navLinks) {
     const open = navLinks.classList.toggle("open");
     menuButton.setAttribute("aria-expanded", String(open));
   });
-
   navLinks.querySelectorAll("a").forEach(link => {
     link.addEventListener("click", () => {
       navLinks.classList.remove("open");
@@ -38,10 +37,21 @@ const observer = new IntersectionObserver(entries => {
 
 document.querySelectorAll(".reveal").forEach(el => observer.observe(el));
 
-function setReleaseUI(version, downloadUrl, message, live = true) {
-  const versionText = `v${version || FALLBACK_VERSION}`;
-  const url = downloadUrl || FALLBACK_DOWNLOAD;
+function updateChangelog(version) {
+  const first = document.querySelector("#changelog .timeline-item:first-child");
+  if (!first) return;
+  const title = first.querySelector("h3");
+  const label = first.querySelector(".timeline-top span");
+  const copy = first.querySelector("p");
+  if (title) title.textContent = `Version ${version || FALLBACK_VERSION}`;
+  if (label) label.textContent = "Current";
+  if (copy) copy.textContent = "Redesigned the actual on-page VTO dashboard to match the VTO Watcher website, with dark glass panels, green V branding, and website-style controls.";
+}
 
+function setReleaseUI(version, downloadUrl, message, live = true) {
+  const actualVersion = version || FALLBACK_VERSION;
+  const versionText = `v${actualVersion}`;
+  const url = downloadUrl || FALLBACK_DOWNLOAD;
   const heroVersion = document.getElementById("heroVersion");
   const latestVersionBadge = document.getElementById("latestVersionBadge");
   const releaseStatus = document.getElementById("releaseStatus");
@@ -49,12 +59,11 @@ function setReleaseUI(version, downloadUrl, message, live = true) {
   const downloadButton = document.getElementById("downloadButton");
   const heroDownload = document.getElementById("heroDownload");
   const bottomDownload = document.getElementById("bottomDownload");
-
   if (heroVersion) heroVersion.textContent = versionText;
   if (latestVersionBadge) latestVersionBadge.textContent = versionText;
   if (releaseStatus) releaseStatus.textContent = live ? "Live GitHub release feed" : "Using built-in release fallback";
   if (releaseMessage && message) releaseMessage.textContent = message;
-
+  updateChangelog(actualVersion);
   [downloadButton, heroDownload, bottomDownload].forEach(button => {
     if (!button) return;
     button.href = url;
@@ -67,20 +76,15 @@ async function loadLatestRelease() {
   try {
     const response = await fetch(RELEASE_FEED, { cache: "no-store" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
     const release = await response.json();
-    const version = String(release.latestVersion || FALLBACK_VERSION).trim();
-    const downloadUrl = String(release.downloadUrl || FALLBACK_DOWNLOAD).trim();
-    const message = String(release.message || "The current GitHub release is ready to download.").trim();
-
-    setReleaseUI(version, downloadUrl, message, true);
-  } catch (error) {
     setReleaseUI(
-      FALLBACK_VERSION,
-      FALLBACK_DOWNLOAD,
-      "The current release is ready to download. Live release information could not be loaded right now.",
-      false
+      String(release.latestVersion || FALLBACK_VERSION).trim(),
+      String(release.downloadUrl || FALLBACK_DOWNLOAD).trim(),
+      String(release.message || "The current GitHub release is ready to download.").trim(),
+      true
     );
+  } catch (error) {
+    setReleaseUI(FALLBACK_VERSION, FALLBACK_DOWNLOAD, "The current release is ready to download. Live release information could not be loaded right now.", false);
   }
 }
 
