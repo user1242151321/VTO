@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "VTO Watcher",
-  "version": "4.3.2",
-  "description": "VTO Watcher with persistent armed runtime, robust A to Z Schedule-to-VTO soft refresh, white-screen protection, website-matched UI, GitHub-hosted updates, and Cloudflare license validation.",
+  "version": "4.3.3",
+  "description": "VTO Watcher with one persistent armed-session runtime clock, robust A to Z soft refresh, white-screen protection, website-matched UI, GitHub-hosted updates, and Cloudflare license validation.",
   "permissions": [
     "notifications",
     "storage",
@@ -28,6 +28,7 @@
       "js": [
         "license_guard.js",
         "reload_guard_429.js",
+        "runtime_guard_433.js",
         "content.js",
         "content_patch_431.js",
         "runtime_patch_432.js"
