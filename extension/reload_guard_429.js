@@ -12,13 +12,10 @@
       let source = "";
       try { source = fnToString.call(handler); } catch (_) {}
 
-      // Amazon A to Z is a SPA. Full page reloads can leave only the shell/header
-      // visible while the main content becomes a white screen. V4.2.9 blocks only
-      // VTO Watcher's reload callbacks inside this isolated extension world.
+      // Keep blocking the legacy full-page reload callback silently.
+      // V4.3.0 performs its real refresh through A to Z's own Schedule -> VTO navigation.
       if (/\blocation\.reload\s*\(/.test(source)) {
-        return nativeSetTimeout(() => {
-          console.warn("[VTO Watcher V4.2.9] Prevented automatic full-page reload.");
-        }, Math.max(0, Number(delay) || 0));
+        return nativeSetTimeout(() => {}, Math.max(0, Number(delay) || 0));
       }
     }
 
