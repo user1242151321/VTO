@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "VTO Watcher",
-  "version": "4.2.7",
-  "description": "VTO Watcher with website-matched dark neon dashboard, V branding, GitHub-hosted updates, and Cloudflare license validation.",
+  "version": "4.2.8",
+  "description": "VTO Watcher with website-matched rounded UI, safer VTO clicks, blank-page recovery, GitHub-hosted updates, and Cloudflare license validation.",
   "permissions": [
     "notifications",
     "storage",
@@ -27,7 +27,8 @@
       ],
       "js": [
         "license_guard.js",
-        "content.js"
+        "content.js",
+        "content_patch_428.js"
       ],
       "css": [
         "content.css"
