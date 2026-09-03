@@ -143,10 +143,7 @@
         }
       }
 
-      if (!vto) {
-        console.warn("[VTO Watcher V4.3.0] Soft refresh could not find VTO navigation.");
-        return false;
-      }
+      if (!vto) return false;
 
       clickForRefresh(vto);
       await sleep(650);
@@ -203,7 +200,6 @@
 
     event.preventDefault();
     event.stopImmediatePropagation();
-    console.warn("[VTO Watcher V4.3.0] Blocked unsafe synthetic navigation click:", text);
   }, true);
 
   function renameCardLabel(strong, label) {
