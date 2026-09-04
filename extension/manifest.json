@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "VTO Watcher",
-  "version": "4.4.0",
-  "description": "VTO Watcher v4.4.0 with a polished unified popup and live watcher GUI, verified live-offer actions, persistent runtime, soft refresh, white-screen protection, GitHub-hosted updates, and Cloudflare license validation.",
+  "version": "4.4.1",
+  "description": "VTO Watcher v4.4.1 with a visibly redesigned rounded popup and smoother live watcher GUI while preserving the V4.3.4 live-offer behavior, persistent runtime, soft refresh, white-screen protection, GitHub updates, and Cloudflare licensing.",
   "permissions": [
     "notifications",
     "storage",
