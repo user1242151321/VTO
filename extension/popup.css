@@ -8,7 +8,7 @@
   --green-2:#27d894;
   --red:#ff6475;
   --line:rgba(162,191,230,.10);
-  --watcher-outline:#92400e;
+  --watcher-outline:rgba(91,242,181,.19);
   --shadow:0 26px 72px rgba(0,0,0,.44);
 }
 
@@ -37,21 +37,12 @@ body{
   min-height:470px;
   padding:17px;
   overflow:hidden;
-  border-radius:26px;
+  border-radius:30px;
   background:
     radial-gradient(circle at 11% 0%,rgba(91,242,181,.09),transparent 28%),
     linear-gradient(180deg,rgba(11,27,46,.995),rgba(5,15,28,.995));
   border:1px solid var(--watcher-outline);
   box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.035);
-}
-
-.shell::before{
-  content:"";
-  position:absolute;
-  inset:1px;
-  pointer-events:none;
-  border-radius:25px;
-  border:1px solid rgba(255,255,255,.018);
 }
 
 .topbar{
