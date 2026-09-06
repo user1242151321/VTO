@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "VTO Watcher",
-  "version": "4.5.1",
-  "description": "VTO Watcher v4.5.1 uses a unified GUI, persistent runtime, soft VTO refresh, safe Amazon session continuation, verified offer actions, diagnostics, GitHub updates, and Cloudflare licensing.",
+  "version": "4.5.2",
+  "description": "VTO Watcher v4.5.2 keeps the desktop watcher proportions while polishing the extension popup, with persistent runtime, safe Amazon session continuation, verified offer actions, diagnostics, GitHub updates, and Cloudflare licensing.",
   "permissions": [
     "notifications",
     "storage",
@@ -31,8 +31,7 @@
       ],
       "css": [
         "content.css",
-        "content_450.css",
-        "ui_451.css"
+        "content_450.css"
       ],
       "run_at": "document_idle"
     }
