@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "VTO Watcher",
-  "version": "4.5.2",
-  "description": "VTO Watcher v4.5.2 keeps the desktop watcher proportions while polishing the extension popup, with persistent runtime, safe Amazon session continuation, verified offer actions, diagnostics, GitHub updates, and Cloudflare licensing.",
+  "version": "4.6.0",
+  "description": "VTO Watcher v4.6.0 adds live health status, duplicate-action protection, safer recovery visibility, polished popup diagnostics, persistent runtime, safe Amazon session continuation, GitHub updates, and Cloudflare licensing.",
   "permissions": [
     "notifications",
     "storage",
@@ -27,11 +27,13 @@
       ],
       "js": [
         "license_guard.js",
-        "vto_engine_450.js"
+        "vto_engine_450.js",
+        "health_460.js"
       ],
       "css": [
         "content.css",
-        "content_450.css"
+        "content_450.css",
+        "content_460.css"
       ],
       "run_at": "document_idle"
     }
