@@ -14,7 +14,7 @@
     "https://raw.githubusercontent.com/*"
   ],
   "background": {
-    "service_worker": "background_427.js"
+    "service_worker": "background_450.js"
   },
   "action": {
     "default_title": "VTO Watcher",
