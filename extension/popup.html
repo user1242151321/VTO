@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <title>VTO Watcher</title>
   <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="popup_450.css">
 </head>
 <body>
   <div class="shell">
@@ -17,7 +18,7 @@
       </div>
     </div>
 
-    <div id="message" class="status-bar">Checking license…</div>
+    <div id="message" class="status-bar" data-state="loading">Checking license…</div>
 
     <div id="updateBox" class="panel update-panel hidden">
       <div class="panel-title-row">
@@ -48,22 +49,10 @@
 
     <div id="activeBox" class="hidden">
       <section class="license-details">
-        <div class="detail-cell">
-          <span>License</span>
-          <strong id="licenseLabel">Active</strong>
-        </div>
-        <div class="detail-cell">
-          <span>Access</span>
-          <strong id="versionAccess">Through V4</strong>
-        </div>
-        <div class="detail-cell">
-          <span>Expires</span>
-          <strong id="expires">—</strong>
-        </div>
-        <div class="detail-cell">
-          <span>Device</span>
-          <strong id="device">—</strong>
-        </div>
+        <div class="detail-cell"><span>License</span><strong id="licenseLabel">Active</strong></div>
+        <div class="detail-cell"><span>Access</span><strong id="versionAccess">Through V4</strong></div>
+        <div class="detail-cell"><span>Expires</span><strong id="expires">—</strong></div>
+        <div class="detail-cell"><span>Device</span><strong id="device">—</strong></div>
       </section>
 
       <div class="action-dock">
@@ -72,11 +61,8 @@
       </div>
     </div>
 
-    <div class="footer-note">
-      Updates are served through GitHub. Licensing is validated through Cloudflare.
-    </div>
+    <div class="footer-note">Updates are served through GitHub. Licensing is validated through Cloudflare.</div>
   </div>
-
   <script src="popup.js"></script>
 </body>
 </html>
