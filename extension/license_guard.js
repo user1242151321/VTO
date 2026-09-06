@@ -37,28 +37,14 @@
     if (!box) {
       box = document.createElement("div");
       box.id = LOCK_ID;
-      Object.assign(box.style, {
-        position: "fixed",
-        right: "18px",
-        bottom: "18px",
-        zIndex: "2147483647",
-        width: "285px",
-        padding: "13px",
-        background: "#111827",
-        color: "#fff",
-        border: "2px solid #991b1b",
-        borderRadius: "12px",
-        boxShadow: "0 10px 30px rgba(0,0,0,.35)",
-        fontFamily: "Arial, sans-serif",
-        fontSize: "12px"
-      });
-
       box.innerHTML = `
-        <div style="font-weight:800;font-size:15px;margin-bottom:6px">🔒 VTO WATCHER PRIVATE</div>
+        <div class="vto-lock-head">
+          <div class="vto-lock-mark">V</div>
+          <div class="vto-lock-title">VTO Watcher</div>
+        </div>
         <div id="vto-license-lock-text"></div>
-        <div style="opacity:.6;font-size:10px;margin-top:7px">Activate from the extension icon.</div>
+        <div class="vto-lock-note">Activate from the extension icon.</div>
       `;
-
       document.documentElement.appendChild(box);
     }
 
