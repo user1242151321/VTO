@@ -40,14 +40,14 @@
   }
   function isVtoContext(){ const t=bodyText(); return location.pathname.toLowerCase().includes("voluntary_time_off") || t.includes("voluntary time off") || t.includes("accepting voluntary time off") || t.includes("vto filled") || t.includes("vto accepted"); }
   function sessionDialog(){
-  const roots=[...document.querySelectorAll('[role="dialog"],[aria-modal="true"],dialog')].filter(visible);
-  const phrases=["are you still there","still there","stay signed in","keep me signed in","continue session","continue your session","session is about to expire","session will expire","extend session","keep working","remain signed in","session timeout"];
+  const explicit=[...document.querySelectorAll('[role="dialog"],[aria-modal="true"],dialog,[class*="modal" i],[class*="dialog" i]')].filter(visible); const fallback=[...document.querySelectorAll("div,section")].filter(visible).filter(el=>{const t=norm(el.innerText||el.textContent||"");return t.length>0&&t.length<1200&&["are you still there","stay signed in","keep me signed in","session will expire","session is about to expire","session expired","session timeout","continue session"].some(x=>t.includes(x));}); const roots=[...new Set([...explicit,...fallback])];
+  const phrases=["are you still there","still there","stay signed in","keep me signed in","continue session","continue your session","session is about to expire","session will expire","extend session","keep working","remain signed in","stay logged in","keep me logged in","session timeout","session expired","your session has expired","your session is expiring"];
   const authPhrases=["enter your password","enter password","verification code","one-time password","one time password","two-step verification","two factor","security code","authenticator code","sign in to continue"];
   for(const root of roots){
     const t=norm(root.innerText||root.textContent||"");
     if(!phrases.some(p=>t.includes(p))) continue;
     if(authPhrases.some(p=>t.includes(p))) return {root,button:null,requiresAuth:true,text:t};
-    const labels=["stay signed in","keep me signed in","continue session","continue","i'm still here","i’m still here","still here","keep working","extend session","yes, stay signed in","yes stay signed in","yes"];
+    const labels=["stay signed in","keep me signed in","continue session","continue","i'm still here","i’m still here","still here","keep working","extend session","yes, stay signed in","yes stay signed in","stay logged in","keep me logged in","continue working","ok","yes"];
     const button=clickables(root).find(el=>{const x=textOf(el);return labels.some(k=>x===k||x.startsWith(k+" "));})||null;
     return {root,button,requiresAuth:false,text:t};
   }
