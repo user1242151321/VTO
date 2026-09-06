@@ -26,7 +26,7 @@
 
   let state={...DEFAULTS}, panel, ui={}, logs=[], stats={checks:0,refreshes:0,found:0,old:0,errors:0};
   let scanning=false, acting=false, refreshing=false, nextRefreshAt=0, refreshHoldUntil=0, lastActionAt=0, lastNoticeAt=0, pendingActionAt=0, pendingStage="", lastOfferSignature="";
-  let originalTitle=document.title, flashTimer=null, observerTimer=null;
+  let originalTitle=document.title, flashTimer=null, observerTimer=null, lastSessionKeepAliveAt=0, lastLoginNoticeAt=0;
 
   async function save(patch){ state={...state,...patch}; await chrome.storage.local.set(patch); }
   function log(step, detail=""){
@@ -39,6 +39,56 @@
     ui.status.dataset.state=type;
   }
   function isVtoContext(){ const t=bodyText(); return location.pathname.toLowerCase().includes("voluntary_time_off") || t.includes("voluntary time off") || t.includes("accepting voluntary time off") || t.includes("vto filled") || t.includes("vto accepted"); }
+  function sessionDialog(){
+  const roots=[...document.querySelectorAll('[role="dialog"],[aria-modal="true"],dialog')].filter(visible);
+  const phrases=["are you still there","still there","stay signed in","keep me signed in","continue session","continue your session","session is about to expire","session will expire","extend session","keep working","remain signed in","session timeout"];
+  const authPhrases=["enter your password","enter password","verification code","one-time password","one time password","two-step verification","two factor","security code","authenticator code","sign in to continue"];
+  for(const root of roots){
+    const t=norm(root.innerText||root.textContent||"");
+    if(!phrases.some(p=>t.includes(p))) continue;
+    if(authPhrases.some(p=>t.includes(p))) return {root,button:null,requiresAuth:true,text:t};
+    const labels=["stay signed in","keep me signed in","continue session","continue","i'm still here","i’m still here","still here","keep working","extend session","yes, stay signed in","yes stay signed in","yes"];
+    const button=clickables(root).find(el=>{const x=textOf(el);return labels.some(k=>x===k||x.startsWith(k+" "));})||null;
+    return {root,button,requiresAuth:false,text:t};
+  }
+  return null;
+}
+async function handleSessionDialog(){
+  const d=sessionDialog();
+  if(!d) return false;
+  if(d.requiresAuth){
+    refreshHoldUntil=Date.now()+60000;
+    setStatus("Amazon sign-in required","error");
+    if(Date.now()-lastLoginNoticeAt>60000){lastLoginNoticeAt=Date.now();log("SESSION AUTH REQUIRED","Amazon requires password/MFA; automatic refresh paused");notify("VTO Watcher","Amazon A to Z needs you to sign in again. Refreshing is paused.");}
+    return true;
+  }
+  if(!d.button){
+    refreshHoldUntil=Date.now()+15000;
+    setStatus("Session prompt detected","warning");
+    log("SESSION PROMPT","Session dialog found but no safe continue button was recognized");
+    return true;
+  }
+  if(Date.now()-lastSessionKeepAliveAt<4000) return true;
+  lastSessionKeepAliveAt=Date.now();
+  log("SESSION KEEPALIVE","button="+textOf(d.button));
+  try{
+    d.button.setAttribute("data-vto-session-action","1");
+    d.button.scrollIntoView({block:"center",behavior:"auto"});
+    await sleep(100);
+    d.button.click();
+    await sleep(500);
+    d.button.removeAttribute("data-vto-session-action");
+    refreshHoldUntil=Date.now()+1200;
+    nextRefreshAt=Date.now()+Math.max(5,Number(state.refreshSeconds||5))*1000;
+    setStatus(state.armed?"Watching for VTO":"Session continued",state.armed?"armed":"off");
+    log("SESSION CONTINUED","Amazon session continuation prompt dismissed");
+  }catch(e){
+    stats.errors++;
+    log("SESSION KEEPALIVE ERROR",e?.message||e);
+    setStatus("Could not continue Amazon session","warning");
+  }
+  return true;
+}
   function isLogin(){ const t=bodyText(); return location.pathname.includes("login") || (t.includes("password")&&(t.includes("log in")||t.includes("sign in"))); }
   function isPageError(){ const t=bodyText(); return ["something went wrong","try again later","unexpected error","page unavailable"].some(x=>t.includes(x)); }
   function unavailable(text){ const t=norm(text); return ["vto filled","vto full","opportunity filled","no longer available","unavailable","expired","already accepted","previously accepted","you accepted","vto accepted"].some(x=>t.includes(x)); }
@@ -89,7 +139,8 @@
     if(scanning||!state.armed||state.paused)return; scanning=true;
     try{
       stats.checks++; if(ui.last)ui.last.textContent=nowText(); renderStats();
-      if(isLogin()){setStatus("Login required","error");log("STOP","Amazon login required");notify("VTO Watcher","Amazon A to Z needs you to log in again.");return;}
+      if(await handleSessionDialog()) return;
+      if(isLogin()){refreshHoldUntil=Date.now()+60000;setStatus("Login required — refresh paused","error");if(Date.now()-lastLoginNoticeAt>60000){lastLoginNoticeAt=Date.now();log("STOP","Amazon login required; automatic refresh paused");notify("VTO Watcher","Amazon A to Z needs you to log in again. Refreshing is paused.");}return;}
       if(isPageError()){stats.errors++;setStatus("A to Z page error","error");log("PAGE ERROR","A to Z reported an error");renderStats();return;}
       if(!isVtoContext()){setStatus("Open Schedule → VTO","warning");if(ui.offer)ui.offer.textContent="No eligible VTO currently detected.";return;}
       if(state.acceptedThisArm>=Number(state.maxAcceptsPerArm||1)){await disarm("Maximum VTO accepted");return;}
