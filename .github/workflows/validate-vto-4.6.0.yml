@@ -1,0 +1,43 @@
+name: Validate VTO Watcher 4.6.0
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/validate-vto-4.6.0.yml'
+      - 'extension/manifest.json'
+      - 'extension/health_460.js'
+      - 'extension/popup.js'
+      - 'extension/popup.html'
+      - 'extension/content_460.css'
+      - 'extension/popup_460.css'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate JavaScript
+        run: |
+          node --check extension/health_460.js
+          node --check extension/popup.js
+          node --check extension/vto_engine_450.js
+          node --check extension/background_450.js
+          node --check extension/license_guard.js
+      - name: Validate manifest and files
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          m=json.load(open('extension/manifest.json'))
+          assert m['version']=='4.6.0'
+          js=m['content_scripts'][0]['js']
+          css=m['content_scripts'][0]['css']
+          assert js==['license_guard.js','vto_engine_450.js','health_460.js'], js
+          assert css==['content.css','content_450.css','content_460.css'], css
+          html=Path('extension/popup.html').read_text()
+          assert 'popup_460.css' in html
+          for f in ['extension/health_460.js','extension/content_460.css','extension/popup_460.css']:
+              assert Path(f).is_file() and Path(f).stat().st_size > 0, f
+          PY
