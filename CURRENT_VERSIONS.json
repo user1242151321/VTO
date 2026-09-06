@@ -1,10 +1,11 @@
 {
-  "extension_version": "4.4.4",
+  "extension_version": "4.5.0",
   "extension_name": "VTO Watcher",
+  "watcher_engine": "vto_engine_450.js",
   "update_host": "GitHub",
   "update_feed": "user1242151321/vtowatcher/updates/latest.json",
   "license_backend": "Cloudflare Worker + KV",
   "worker_expected": "GitHub updater compatible",
-  "admin_expected": "VTO License Admin GitHub",
+  "admin_expected": "VTO License Admin GitHub + Cloudflare Access recommended",
   "kv_binding": "LICENSES"
 }
