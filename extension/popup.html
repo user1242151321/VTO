@@ -5,7 +5,7 @@
   <title>VTO Watcher</title>
   <link rel="stylesheet" href="popup.css">
   <link rel="stylesheet" href="popup_450.css">
-  <link rel="stylesheet" href="popup_452.css">
+  <link rel="stylesheet" href="popup_452.css">\n  <link rel="stylesheet" href="popup_460.css">
 </head>
 <body>
   <div class="shell">
@@ -55,6 +55,15 @@
         <div class="detail-cell"><span>Access</span><strong id="versionAccess">Through V4</strong></div>
         <div class="detail-cell"><span>Expires</span><strong id="expires">—</strong></div>
         <div class="detail-cell"><span>Device</span><strong id="device">—</strong></div>
+      </section>
+
+      <section class="system-panel">
+        <div class="system-title">System health</div>
+        <div class="system-grid">
+          <div class="system-chip" id="healthPage" data-state="busy"><span>A to Z</span><strong>Checking</strong></div>
+          <div class="system-chip" id="healthWatcher" data-state="busy"><span>Watcher</span><strong>Checking</strong></div>
+          <div class="system-chip" id="healthSession" data-state="busy"><span>Session</span><strong>Checking</strong></div>
+        </div>
       </section>
 
       <div class="action-dock">
