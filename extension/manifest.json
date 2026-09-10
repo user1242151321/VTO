@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "VTO Watcher",
-  "version": "4.6.1",
-  "description": "VTO Watcher v4.6.1 restores the proven 4.5.2 UI and watcher behavior while keeping safe Amazon session continuation, persistent runtime, diagnostics, GitHub updates, and Cloudflare licensing.",
+  "version": "4.6.2",
+  "description": "VTO Watcher v4.6.2 fixes the live acceptance race by holding refreshes during offer and confirmation flow, broadens safe VTO action recognition, and keeps the restored 4.6.1 UI.",
   "permissions": [
     "notifications",
     "storage",
