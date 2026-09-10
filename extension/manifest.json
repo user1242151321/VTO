@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "VTO Watcher",
-  "version": "4.6.3",
-  "description": "VTO Watcher v4.6.3 fixes fresh VTO cards being misclassified as filled/old by isolating each offer card, preferring enabled live actions, and adds classification diagnostics while keeping the 4.6.2 acceptance race fix.",
+  "version": "4.6.4",
+  "description": "VTO Watcher v4.6.4 adds a dedicated Amazon session-continuation guard that detects and clicks safe Stay logged in prompts independently of the VTO scan loop, while keeping the 4.6.3 live-offer fixes.",
   "permissions": [
     "notifications",
     "storage",
@@ -33,6 +33,16 @@
         "content.css",
         "content_450.css"
       ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://atoz.amazon.work/*"
+      ],
+      "js": [
+        "session_guard_464.js"
+      ],
+      "all_frames": true,
       "run_at": "document_idle"
     }
   ],
