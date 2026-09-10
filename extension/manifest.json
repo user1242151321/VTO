@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "VTO Watcher",
-  "version": "4.6.2",
-  "description": "VTO Watcher v4.6.2 fixes the live acceptance race by holding refreshes during offer and confirmation flow, broadens safe VTO action recognition, and keeps the restored 4.6.1 UI.",
+  "version": "4.6.3",
+  "description": "VTO Watcher v4.6.3 fixes fresh VTO cards being misclassified as filled/old by isolating each offer card, preferring enabled live actions, and adds classification diagnostics while keeping the 4.6.2 acceptance race fix.",
   "permissions": [
     "notifications",
     "storage",
