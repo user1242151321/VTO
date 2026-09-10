@@ -1,7 +1,8 @@
 {
-  "extension_version": "4.6.3",
+  "extension_version": "4.6.4",
   "extension_name": "VTO Watcher",
   "watcher_engine": "vto_engine_450.js (4.6.3 card-classification + 4.6.2 acceptance hotfix)",
+  "session_guard": "session_guard_464.js (dedicated Stay logged in guard)",
   "popup_theme": "popup_452.css",
   "update_host": "GitHub",
   "update_feed": "user1242151321/vtowatcher/updates/latest.json",
