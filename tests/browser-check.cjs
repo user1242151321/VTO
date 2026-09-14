@@ -29,6 +29,19 @@ const read=n=>fs.readFileSync(path.join(root,'extension',n),'utf8');
    document.querySelector('#offer').onclick=()=>{openCount++;document.querySelector('main').insertAdjacentHTML('beforeend','<div role="dialog"><h2>Confirm VTO</h2><p>2:30pm–6:30pm</p><button id="confirm">Confirm</button></div>');document.querySelector('#confirm').onclick=()=>{confirmCount++;document.querySelector('[role="dialog"]').remove();document.querySelector('main').insertAdjacentHTML('beforeend','<p role="status">Successfully accepted VTO 2:30pm–6:30pm</p>');};};
  });
  await page.waitForFunction(()=>stored.acceptedThisArm===1);assert.deepEqual(await page.evaluate(()=>[openCount,confirmCount,stored.armed]),[1,1,false]);
- assert.deepEqual(errors,[]);console.log('Chromium passed: exact panel geometry/style parity; mixed-card open → confirm → fresh success; no page errors.');
+ await boot(false,true);
+ await page.evaluate(()=>{
+   window.refreshCount=0;window.scheduleCount=0;
+   const draw=()=>{
+     document.querySelector('main').setAttribute('aria-hidden','true');
+     document.body.insertAdjacentHTML('beforeend','<div role="dialog" aria-label="Navigation menu"><nav><a id="schedule" role="menuitem">Schedule</a><a id="vto" role="menuitem">VTO</a></nav></div>');
+     document.querySelector('#schedule').onclick=()=>{scheduleCount++;document.querySelector('[role="dialog"]').remove();document.querySelector('main').removeAttribute('aria-hidden');};
+     document.querySelector('#vto').onclick=()=>{refreshCount++;document.querySelector('[role="dialog"]').remove();document.querySelector('main').removeAttribute('aria-hidden');};
+   };
+   document.body.insertAdjacentHTML('afterbegin','<button id="menu" aria-label="Open menu">Menu</button>');document.querySelector('#menu').onclick=draw;draw();
+ });
+ await page.waitForFunction(()=>refreshCount>=2,null,{timeout:20000});
+ assert.equal(await page.evaluate(()=>scheduleCount),2);
+ assert.deepEqual(errors,[]);console.log('Chromium passed: unchanged panel; mixed-card acceptance; repeated refresh through modal navigation drawer with auto-close/reopen; no page errors.');
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1);});

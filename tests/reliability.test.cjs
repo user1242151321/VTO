@@ -125,3 +125,17 @@ test('Next then Confirm may reuse the same DOM button without duplicate final su
   };
   await e.clock.tickAsync(4000);assert.equal(next,1);assert.equal(final,1);assert.equal(e.stored.acceptedThisArm,1);e.close();
 });
+test('open navigation drawer implemented as dialog refreshes repeatedly without manual close',async()=>{
+  const e=setup('<div role="dialog"><button id="schedule">Schedule</button><button id="vto">VTO</button></div><p>No opportunities available</p>',true);
+  let schedule=0,vto=0;e.w.document.querySelector('#schedule').onclick=()=>schedule++;e.w.document.querySelector('#vto').onclick=()=>vto++;
+  await e.clock.tickAsync(14000);assert.ok(schedule>=2,'Schedule navigation must repeat with drawer open');assert.equal(vto,schedule);e.close();
+});
+test('refresh opens closed drawer, selects Schedule, reopens drawer, then selects VTO',async()=>{
+  const e=setup('<button id="menu" aria-label="Open menu">☰</button><p>No opportunities available</p>',true);let opens=0,schedule=0,vto=0;
+  e.w.document.querySelector('#menu').onclick=()=>{
+    opens++;e.w.document.body.insertAdjacentHTML('beforeend','<div role="dialog" aria-label="Navigation menu"><nav><div role="menuitem" id="schedule">Schedule</div><div role="menuitem" id="vto">VTO</div></nav></div>');
+    e.w.document.querySelector('#schedule').onclick=()=>{schedule++;e.w.document.querySelector('[role="dialog"]').remove();};
+    e.w.document.querySelector('#vto').onclick=()=>{vto++;e.w.document.querySelector('[role="dialog"]').remove();};
+  };
+  await e.clock.tickAsync(14000);assert.ok(schedule>=2);assert.equal(vto,schedule);assert.equal(opens,2*schedule);e.close();
+});

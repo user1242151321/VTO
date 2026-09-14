@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "VTO Watcher",
-  "version": "4.6.5",
-  "description": "VTO Watcher: scoped session continuation, isolated offer detection, acceptance transaction and deterministic diagnostics. Desktop UI preserved.",
+  "version": "4.6.6",
+  "description": "VTO Watcher: fixes side-menu refresh stalls while retaining scoped session handling, acceptance verification and the existing desktop UI.",
   "permissions": [
     "notifications",
     "storage",

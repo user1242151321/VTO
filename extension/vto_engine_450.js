@@ -126,28 +126,57 @@
     finally {scanning=false;}
   }
 
+  const navControls = () => R.query('button,a[href],[role="button"],[role="menuitem"],[role="link"],[role="tab"]').filter(R.enabled);
+  function matchesNav(el,kind){
+    const t=textOf(el), href=el.getAttribute('href')||'';
+    return kind==='schedule' ? t==='schedule'||/\/schedule(?:[/?#]|$)/i.test(href) : t==='vto'||t==='voluntary time off'||href.includes('/voluntary_time_off');
+  }
+  function navigationDrawer(root){
+    if(root.matches('[role="alertdialog"]') || R.ranges(R.text(root)).length) return false;
+    if(root.querySelector('form,input') || R.query('h1,h2,[role="heading"]',root).some(el=>/confirm|acceptance|session|sign in/i.test(R.text(el)))) return false;
+    const named=/\b(menu|navigation)\b/.test(norm(root.getAttribute('aria-label')));
+    const navigation=root.matches('nav,[role="navigation"],[role="menu"]')||root.querySelector('nav,[role="navigation"],[role="menu"]');
+    const controls=navControls().filter(el=>root.contains(el));
+    const hasSchedule=controls.some(el=>matchesNav(el,'schedule')),hasVto=controls.some(el=>matchesNav(el,'vto'));
+    return !!(named||navigation||(hasSchedule&&hasVto)) && (hasSchedule||hasVto);
+  }
+  function blockingDialog(){
+    return R.query('[role="dialog"],[role="alertdialog"],[aria-modal="true"],dialog').filter(visible).find(root=>!navigationDrawer(root));
+  }
   function navTarget(kind){
-    return clickables().find(el=>{
-      if(el.closest('[role="dialog"],[role="alertdialog"],dialog,#vto-v4-panel')) return false;
-      const t=textOf(el), href=el.getAttribute('href')||'';
-      return kind==='schedule' ? t==='schedule' : t==='vto'||t==='voluntary time off'||href.includes('/voluntary_time_off');
+    return navControls().find(el=>{
+      const modal=el.closest('[role="dialog"],[role="alertdialog"],[aria-modal="true"],dialog');
+      return (!modal||navigationDrawer(modal))&&matchesNav(el,kind);
     })||null;
+  }
+  async function findNav(kind,cancelled){
+    let target=navTarget(kind); if(target)return target;
+    const menu=navControls().find(el=>/^(menu|open menu|navigation menu|open navigation menu)$/.test(textOf(el)));
+    if(menu && menu.getAttribute('aria-expanded')!=='true' && !cancelled()){
+      menu.click();diagnostic('REFRESH','MENU_OPENED');
+    }
+    // React may replace the menu after navigation; resolve a fresh control each time.
+    for(let i=0;i<15&&!cancelled();i++){
+      target=navTarget(kind);if(target)return target;
+      await sleep(100);
+    }
+    return null;
   }
   async function softRefresh(){
     if(refreshing||scanning||acting||transaction||blocked()||Date.now()<refreshHoldUntil||!isVtoContext())return false;
-    if(eligible().length || R.query('[role="dialog"],[role="alertdialog"],[aria-modal="true"],dialog').some(visible)) {scan();return false;}
-    let schedule=navTarget('schedule'), vto=navTarget('vto');
-    if(!schedule||!vto){
-      const menu=clickables().find(el=>/^(menu|open menu|navigation menu|open navigation menu)$/.test(textOf(el)));
-      if(menu && !blocked()){menu.click();nextRefreshAt=Date.now()+Math.max(5,Number(state.refreshSeconds)||5)*1000;diagnostic('REFRESH','MENU_OPENED');return false;}
-    }
-    if(!schedule||!vto){nextRefreshAt=Date.now()+Math.max(5,Number(state.refreshSeconds)||5)*1000;diagnostic('REFRESH','NAV_MISSING');return false;}
+    if(eligible().length || blockingDialog()) {scan();return false;}
     refreshing=true; const generation=lifecycle; diagnostic('REFRESH','START');
+    const cancelled=()=>blocked()||transaction||generation!==lifecycle||!!blockingDialog();
     try{
-      if(blocked()||transaction)return false;
+      const schedule=await findNav('schedule',cancelled);
+      if(cancelled())return false;
+      if(!schedule||!R.enabled(schedule)){diagnostic('REFRESH','SCHEDULE_NAV_MISSING');return false;}
+      if(eligible().length)return false;
       schedule.click(); await sleep(450);
-      if(blocked()||transaction||generation!==lifecycle)return false;
-      const target=navTarget('vto'); if(!target||!R.enabled(target)){diagnostic('REFRESH','VTO_NAV_MISSING');return false;}
+      if(cancelled())return false;
+      const target=await findNav('vto',cancelled);
+      if(cancelled())return false;
+      if(!target||!R.enabled(target)){diagnostic('REFRESH','VTO_NAV_MISSING');return false;}
       target.click(); await sleep(650);
       if(blocked()||generation!==lifecycle)return false;
       stats.refreshes++;diagnostic('REFRESH','NAVIGATION_SENT');renderStats();return true;

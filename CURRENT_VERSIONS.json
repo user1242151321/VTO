@@ -1,7 +1,7 @@
 {
-  "extension_version": "4.6.5",
+  "extension_version": "4.6.6",
   "extension_name": "VTO Watcher",
-  "watcher_engine": "vto_engine_450.js + reliability_465.js (transactional acceptance)",
+  "watcher_engine": "vto_engine_450.js + reliability_465.js (drawer-aware refresh and transactional acceptance)",
   "session_guard": "session_guard_464.js (single scoped continuation handler)",
   "popup_theme": "popup_452.css",
   "update_host": "GitHub",
