@@ -1,0 +1,23 @@
+name: VTO reliability tests
+on:
+  push:
+    paths: ['extension/**', 'tests/**', 'package*.json', '.github/workflows/reliability-tests.yml']
+  pull_request:
+    paths: ['extension/**', 'tests/**', 'package*.json', '.github/workflows/reliability-tests.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser-check.cjs

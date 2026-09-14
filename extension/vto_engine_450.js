@@ -13,18 +13,11 @@
   };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const norm = s => String(s || "").replace(/\s+/g," ").trim().toLowerCase();
-  const visible = el => {
-    if (!el || !(el instanceof Element)) return false;
-    const s=getComputedStyle(el), r=el.getBoundingClientRect();
-    return s.display!=="none" && s.visibility!=="hidden" && Number(s.opacity||1)>0 && r.width>0 && r.height>0;
-  };
-  const textOf = el => norm(el?.innerText || el?.textContent || el?.value || el?.getAttribute?.("aria-label") || el?.getAttribute?.("title") || "");
-  const CLICKABLE_SELECTOR = 'button,a[href],[role="button"],[role="menuitem"],[role="tab"],input[type="button"],input[type="submit"],[tabindex]';
-  const clickables = (root=document) => {
-    const found=[...root.querySelectorAll(CLICKABLE_SELECTOR)];
-    if(root instanceof Element && root.matches(CLICKABLE_SELECTOR)) found.unshift(root);
-    return [...new Set(found)].filter(visible).filter(el=>!el.disabled&&norm(el.getAttribute?.("aria-disabled")||"")!=="true").filter(el=>!el.closest?.("#vto-v4-panel"));
-  };
+  const R = window.VTOReliability;
+  const visible = R.visible;
+  const textOf = R.label;
+  const CLICKABLE_SELECTOR = 'button,a[href],[role="button"],input[type="button"],input[type="submit"]';
+  const clickables = R.actions;
   const bodyText = () => norm((document.querySelector("main,[role='main'],#root,#app") || document.body)?.innerText || document.body?.innerText || "");
   const nowText = () => new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"});
   const duration = ms => { const t=Math.max(0,Math.floor(ms/1000)); return `${String(Math.floor(t/3600)).padStart(2,"0")}:${String(Math.floor((t%3600)/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`; };
@@ -44,202 +37,128 @@
     ui.status.dataset.state=type;
   }
   function isVtoContext(){ const t=bodyText(); return location.pathname.toLowerCase().includes("voluntary_time_off") || t.includes("voluntary time off") || t.includes("accepting voluntary time off") || t.includes("vto filled") || t.includes("vto accepted"); }
-  function sessionDialog(){
-  const explicit=[...document.querySelectorAll('[role="dialog"],[aria-modal="true"],dialog,[class*="modal" i],[class*="dialog" i]')].filter(visible); const fallback=[...document.querySelectorAll("div,section")].filter(visible).filter(el=>{const t=norm(el.innerText||el.textContent||"");return t.length>0&&t.length<1200&&["are you still there","stay signed in","keep me signed in","session will expire","session is about to expire","session expired","session timeout","continue session"].some(x=>t.includes(x));}); const roots=[...new Set([...explicit,...fallback])];
-  const phrases=["are you still there","still there","stay signed in","keep me signed in","continue session","continue your session","session is about to expire","session will expire","extend session","keep working","remain signed in","stay logged in","keep me logged in","session timeout","session expired","your session has expired","your session is expiring"];
-  const authPhrases=["enter your password","enter password","verification code","one-time password","one time password","two-step verification","two factor","security code","authenticator code","sign in to continue"];
-  for(const root of roots){
-    const t=norm(root.innerText||root.textContent||"");
-    if(!phrases.some(p=>t.includes(p))) continue;
-    if(authPhrases.some(p=>t.includes(p))) return {root,button:null,requiresAuth:true,text:t};
-    const labels=["stay signed in","keep me signed in","continue session","continue","i'm still here","i’m still here","still here","keep working","extend session","yes, stay signed in","yes stay signed in","stay logged in","keep me logged in","continue working","ok","yes"];
-    const button=clickables(root).find(el=>{const x=textOf(el);return labels.some(k=>x===k||x.startsWith(k+" "));})||null;
-    return {root,button,requiresAuth:false,text:t};
-  }
-  return null;
-}
-async function handleSessionDialog(){
-  const d=sessionDialog();
-  if(!d) return false;
-  if(d.requiresAuth){
-    refreshHoldUntil=Date.now()+60000;
-    setStatus("Amazon sign-in required","error");
-    if(Date.now()-lastLoginNoticeAt>60000){lastLoginNoticeAt=Date.now();log("SESSION AUTH REQUIRED","Amazon requires password/MFA; automatic refresh paused");notify("VTO Watcher","Amazon A to Z needs you to sign in again. Refreshing is paused.");}
+  async function handleSessionDialog(){
+    const session = window.VTOSessionGuard.check();
+    if(session.kind === 'CLEAR') return false;
+    setStatus(session.kind === 'AUTH_REQUIRED' ? 'Amazon sign-in required — actions paused' : 'Amazon session prompt — actions paused','warning');
     return true;
   }
-  if(!d.button){
-    refreshHoldUntil=Date.now()+15000;
-    setStatus("Session prompt detected","warning");
-    log("SESSION PROMPT","Session dialog found but no safe continue button was recognized");
-    return true;
-  }
-  if(Date.now()-lastSessionKeepAliveAt<4000) return true;
-  lastSessionKeepAliveAt=Date.now();
-  log("SESSION KEEPALIVE","button="+textOf(d.button));
-  try{
-    d.button.setAttribute("data-vto-session-action","1");
-    d.button.scrollIntoView({block:"center",behavior:"auto"});
-    await sleep(100);
-    d.button.click();
-    await sleep(500);
-    d.button.removeAttribute("data-vto-session-action");
-    refreshHoldUntil=Date.now()+1200;
-    nextRefreshAt=Date.now()+Math.max(5,Number(state.refreshSeconds||5))*1000;
-    setStatus(state.armed?"Watching for VTO":"Session continued",state.armed?"armed":"off");
-    log("SESSION CONTINUED","Amazon session continuation prompt dismissed");
-  }catch(e){
-    stats.errors++;
-    log("SESSION KEEPALIVE ERROR",e?.message||e);
-    setStatus("Could not continue Amazon session","warning");
-  }
-  return true;
-}
-  function isLogin(){ const t=bodyText(); return location.pathname.includes("login") || (t.includes("password")&&(t.includes("log in")||t.includes("sign in"))); }
+  function isLogin(){ return R.authRequired(); }
   function isPageError(){ const t=bodyText(); return ["something went wrong","try again later","unexpected error","page unavailable"].some(x=>t.includes(x)); }
-  function unavailable(text){ const t=norm(text); return ["vto filled","vto full","opportunity filled","no longer available","unavailable","expired","already accepted","previously accepted","you accepted","vto accepted"].some(x=>t.includes(x)); }
-  function timeRanges(text){
-    const re=/\b\d{1,2}:\d{2}\s*(?:am|pm)\s*[-–—]\s*\d{1,2}:\d{2}\s*(?:am|pm)\b/ig;
-    return [...new Set((String(text||"").match(re)||[]).map(x=>norm(x)))];
-  }
-  function hasRange(text){ return timeRanges(text).length>0; }
-  function clockMinutes(raw){ const m=String(raw||"").match(/(\d{1,2}):(\d{2})\s*(am|pm)/i); if(!m)return null; let h=+m[1],n=+m[2]; if(h===12)h=0; if(m[3].toLowerCase()==="pm")h+=12; return h*60+n; }
-  function rangeInfo(text){ const m=String(text||"").match(/(\d{1,2}:\d{2}\s*(?:am|pm))\s*[-–—]\s*(\d{1,2}:\d{2}\s*(?:am|pm))/i); if(!m)return null; const start=clockMinutes(m[1]); let end=clockMinutes(m[2]); if(start==null||end==null)return null; if(end<=start)end+=1440; return {startText:m[1],endText:m[2],startMinutes:start,hours:(end-start)/60}; }
-  function parseHours(text){ const h=String(text||"").match(/(\d+(?:\.\d+)?)\s*hrs?/i), m=String(text||"").match(/(\d+)\s*mins?/i); let v=0; if(h)v+=+h[1]; if(m)v+=+m[1]/60; return v||rangeInfo(text)?.hours||0; }
-  function inferLocation(text){ return String(text||"").split(/\n+/).map(x=>x.trim()).filter(Boolean).find(x=>x.length<80&&!/vto|voluntary|filled|accepted|\d{1,2}:\d{2}|hrs?|mins?|confirm|accept|claim/i.test(x))||""; }
-  function staleLabelInCard(card){
-    if(!card)return false;
-    const stale=["vto filled","vto full","opportunity filled","no longer available","unavailable","expired","already accepted","previously accepted","you accepted","vto accepted"];
-    const nodes=[card,...card.querySelectorAll('span,div,p,strong,b,[role="status"],[class*="status" i]')];
-    return nodes.some(el=>{
-      if(!visible(el))return false;
-      const t=norm(el.innerText||el.textContent||"");
-      if(!t||t.length>140||hasRange(t))return false;
-      return stale.some(x=>t===x||t.startsWith(x+" ")||t.endsWith(" "+x));
-    });
-  }
-  function strongLiveAction(card){
-    const live=["accept","accept vto","accept voluntary time off","claim","claim vto","take vto","request vto","get vto","request","apply","apply vto"];
-    return clickables(card).some(el=>{const t=textOf(el);return live.some(k=>t===k||t.startsWith(k+" ")||t.includes(" "+k));});
-  }
-  function expandCard(seed){
-    let cur=seed,best=seed;
-    for(let i=0;i<9&&cur&&cur!==document.body;i++){
-      const raw=cur.innerText||"", ranges=timeRanges(raw);
-      if(!ranges.length){cur=cur.parentElement;continue;}
-      if(ranges.length>1) break;
-      if(norm(raw).length<2600) best=cur;
-      const acts=clickables(cur);
-      if(staleLabelInCard(cur)||strongLiveAction(cur)||acts.some(a=>/accept|claim|request|select|continue|view|details|open|choose|review/i.test(textOf(a)))) return cur;
-      cur=cur.parentElement;
-    }
-    return best;
-  }
-  function offers(){
-    if(!isVtoContext()) return [];
-    const seeds=[...document.querySelectorAll("div,section,article,li")].filter(visible).filter(el=>timeRanges(el.innerText||"").length===1&&norm(el.innerText||"").length<2600).filter(el=>![...el.children].some(c=>hasRange(c.innerText||"")));
-    return [...new Set(seeds.map(expandCard).filter(Boolean))].map(card=>{ const raw=card.innerText||"", r=rangeInfo(raw); const stale=staleLabelInCard(card); const liveAction=strongLiveAction(card); return {card,raw,startText:r?.startText||"",endText:r?.endText||"",startMinutes:r?.startMinutes??null,hours:parseHours(raw),location:inferLocation(raw),unavailable:stale&&!liveAction,staleLabel:stale,liveAction}; });
-  }
+  function offers(){ return isVtoContext() ? R.offers() : []; }
   function eligible(){ let list=offers().filter(o=>!o.unavailable).filter(o=>Number(state.minHours||0)<=0||o.hours>=Number(state.minHours||0)).filter(o=>state.startAfter==="any"||o.startMinutes==null||o.startMinutes>=Number(state.startAfter)); if(state.preferLongest) list.sort((a,b)=>(b.hours||0)-(a.hours||0)); return list; }
   function describe(o){ if(!o)return "No eligible VTO currently detected."; return [o.startText&&o.endText?`${o.startText} – ${o.endText}`:"",o.hours?`${o.hours.toFixed(2).replace(/\.00$/,"")} hr`:"",o.location].filter(Boolean).join(" • "); }
-  function actionFor(card){
-    const acts=clickables(card);
-    const wrapper=card?.closest?.(CLICKABLE_SELECTOR);
-    if(wrapper&&visible(wrapper)&&!wrapper.closest?.("#vto-v4-panel")&&!acts.includes(wrapper)) acts.unshift(wrapper);
-    const direct=["accept","accept vto","claim","claim vto","take vto","request vto","get vto","request","apply","apply vto"];
-    let el=acts.find(x=>direct.some(k=>{const t=textOf(x);return t===k||t.includes(k);}));
-    if(el)return {el,label:textOf(el)};
-    const openers=["select","select vto","continue","view","details","open","next","review","choose"];
-    el=acts.find(x=>openers.some(k=>{const t=textOf(x);return t===k||t.startsWith(k+" ");}));
-    if(el)return {el,label:textOf(el)};
-    if(card instanceof Element && card.matches(CLICKABLE_SELECTOR) && visible(card)) return {el:card,label:"clickable VTO card"};
-    return null;
-  }
-  function confirmButton(){
-    const all=clickables();
-    let el=all.find(el=>{const t=textOf(el);return t==="confirm"||t==="confirm vto"||t.includes("confirm accept")||t.includes("confirm acceptance")||t==="yes, accept"||t==="yes accept"||t==="accept vto"||t==="accept voluntary time off";});
-    if(el)return el;
-    const roots=[...document.querySelectorAll('[role="dialog"],[aria-modal="true"],dialog,form')].filter(visible).filter(root=>{const t=norm(root.innerText||root.textContent||"");return t.includes("vto")||t.includes("voluntary time off")||t.includes("accept")||t.includes("claim");});
-    for(const root of roots){
-      el=clickables(root).find(x=>{const t=textOf(x);return ["submit","submit request","complete","confirm","accept","accept vto","yes","continue"].some(k=>t===k||t.startsWith(k+" "));});
-      if(el)return el;
-    }
-    return null;
-  }
-  function successDetected(){ const t=bodyText(); return ["successfully accepted","successfully claimed","acceptance confirmed","you have accepted this vto","vto has been accepted"].some(x=>t.includes(x)); }
-
+  const actionFor = R.actionFor;
+  function confirmButton(){ return transaction ? R.confirmation(transaction.offer) : null; }
   function beep(freq=800,d=0.1){ if(!state.soundEnabled)return; try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const c=new AC(),o=c.createOscillator(),g=c.createGain();o.frequency.value=freq;g.gain.value=.04;o.connect(g);g.connect(c.destination);o.start();setTimeout(()=>{o.stop();c.close();},d*1000);}catch(_){} }
   function notify(title,message){ if(state.notificationsEnabled) chrome.runtime.sendMessage({type:"notify",title,message}).catch(()=>{}); }
   function flash(text="VTO FOUND — VTO Watcher"){ if(!state.tabFlashEnabled||flashTimer)return; originalTitle=document.title; let on=false; flashTimer=setInterval(()=>{on=!on;document.title=on?text:originalTitle;},650); setTimeout(stopFlash,12000); }
   function stopFlash(){ if(flashTimer)clearInterval(flashTimer);flashTimer=null;document.title=originalTitle; }
   function alertFound(o){ const n=Date.now();if(n-lastNoticeAt<5000)return;lastNoticeAt=n;beep(760,.09);setTimeout(()=>beep(980,.12),130);notify("VTO FOUND",describe(o));flash(); }
 
-  async function clickVerified(el,stage){
-    if(!el||!visible(el)||acting)return false;
-    if(Date.now()-lastActionAt<900)return false;
-    lastActionAt=Date.now();
-    log(stage,"button="+textOf(el));
-    if(state.testMode){setStatus(`TEST MODE — would ${stage}`,"warning");return false;}
+  let transaction = null, attemptSequence = 0, detectSignature = '', lifecycle = 0;
+  function diagnostic(stage, reason){ R.event(stage, reason, transaction?.id || 0); log(stage, reason); }
+  function blocked(){ return !state.armed || state.paused || R.session().kind !== 'CLEAR'; }
+  async function uncertain(reason){
+    diagnostic('VERIFY', reason);
+    await save({paused:true});
+    setStatus('Acceptance uncertain — check A to Z before rearming','warning');
+    notify('VTO Watcher', 'Acceptance could not be verified. Check A to Z manually before disarming and rearming.');
+  }
+  async function clickVerified(el, stage){
+    if(!R.enabled(el) || acting || refreshing || blocked()) return false;
+    if(state.testMode){ diagnostic(stage,'TEST_NO_CLICK'); setStatus('TEST MODE — action detected','warning'); return false; }
     acting=true;
-    try{ el.setAttribute("data-vto-engine-action","1"); el.scrollIntoView({block:"center",behavior:"auto"}); await sleep(120); el.click(); pendingActionAt=Date.now(); pendingStage=stage; nextRefreshAt=Math.max(nextRefreshAt,Date.now()+30000); log("REFRESH HOLD",`30s while ${stage} completes`); await sleep(650); return true; }
-    catch(e){stats.errors++;log("CLICK ERROR",e?.message||e);setStatus("Action click failed","error");return false;}
-    finally{try{el.removeAttribute("data-vto-engine-action");}catch(_){}acting=false;renderStats();}
+    try {
+      await save({acceptancePending:true});
+      if(blocked() || !transaction || !R.enabled(el)) return false;
+      // Mark pending before clicking so synchronous DOM changes cannot outrun the transaction.
+      pendingActionAt=Date.now(); pendingStage=stage;
+      transaction.stage=stage; transaction.lastAt=Date.now(); transaction.clicked=true;
+      diagnostic(stage,'CLICK'); el.click(); return true;
+    } catch(_){ stats.errors++; await uncertain('CLICK_ERROR'); return false; }
+    finally { acting=false; renderStats(); }
   }
-
   async function scan(){
-    if(scanning||!state.armed||state.paused)return; scanning=true;
-    try{
-      stats.checks++; if(ui.last)ui.last.textContent=nowText(); renderStats();
+    if(scanning || refreshing || !state.armed || state.paused) return;
+    scanning=true;
+    try {
+      stats.checks++; if(ui.last) ui.last.textContent=nowText(); renderStats();
       if(await handleSessionDialog()) return;
-      if(isLogin()){refreshHoldUntil=Date.now()+60000;setStatus("Login required — refresh paused","error");if(Date.now()-lastLoginNoticeAt>60000){lastLoginNoticeAt=Date.now();log("STOP","Amazon login required; automatic refresh paused");notify("VTO Watcher","Amazon A to Z needs you to log in again. Refreshing is paused.");}return;}
-      if(isPageError()){stats.errors++;setStatus("A to Z page error","error");log("PAGE ERROR","A to Z reported an error");renderStats();return;}
-      if(!isVtoContext()){setStatus("Open Schedule → VTO","warning");if(ui.offer)ui.offer.textContent="No eligible VTO currently detected.";return;}
-      if(state.acceptedThisArm>=Number(state.maxAcceptsPerArm||1)){await disarm("Maximum VTO accepted");return;}
-      if(successDetected()&&pendingActionAt&&pendingStage==="CONFIRM CLICK"){ const accepted=state.acceptedThisArm+1; await save({acceptedThisArm:accepted}); log("ACCEPT VERIFIED","Fresh success message detected"); setStatus("VTO ACCEPTED!","success");notify("VTO ACCEPTED","Your VTO appears to have been accepted.");beep(1050,.12);setTimeout(()=>beep(1280,.15),150);setTimeout(()=>disarm("VTO accepted"),700);return; }
-
-      if(pendingStage==="CONFIRM CLICK"&&pendingActionAt&&Date.now()-pendingActionAt<15000){setStatus("Verifying VTO acceptance…","found");return;}
-      const confirm=confirmButton();
-      if(confirm){ log("CONFIRM DETECTED",`autoConfirm=${state.autoConfirm} testMode=${state.testMode}`); if(state.testMode){setStatus("TEST MODE — confirmation detected","warning");return;} if(!state.autoConfirm){setStatus("VTO ready — Auto Confirm OFF","found");notify("VTO READY","Final VTO confirmation is waiting.");return;} setStatus("Confirming VTO…","found"); await clickVerified(confirm,"CONFIRM CLICK"); return; }
-
-      if(pendingStage==="OFFER ACTION"&&pendingActionAt&&Date.now()-pendingActionAt<20000){setStatus("Waiting for VTO confirmation…","found");return;}
-      if(pendingActionAt&&Date.now()-pendingActionAt>=30000){log("ACTION TIMEOUT",`${pendingStage||"action"} did not complete within 30s; resuming scan`);pendingActionAt=0;pendingStage="";}
-      const list=eligible(), best=list[0]||null; if(ui.offer)ui.offer.textContent=describe(best);
-      const allOffers=offers(), old=allOffers.filter(o=>o.unavailable).length;
-      if(!best){
-        lastOfferSignature="";
-        const classify=allOffers.map(o=>`${o.startText||"?"}-${o.endText||"?"}:${o.unavailable?"OLD":"LIVE"}:${o.liveAction?"action":"noaction"}`).join(" | ");
-        if(classify&&classify!==lastClassifySignature){lastClassifySignature=classify;log("CLASSIFY",classify);}
-        if(old){stats.old=Math.max(stats.old,old);setStatus(`Watching — ${old} filled/old`,"armed");}else setStatus("Watching for VTO","armed");renderStats();return;
+      if(blocked()) return;
+      if(transaction){
+        if(transaction.clicked && R.freshSuccess(transaction.baseline,transaction.offer)){
+          diagnostic('VERIFY','ACCEPTED_FRESH_SUCCESS');
+          transaction=null; pendingActionAt=0; pendingStage='';
+          state.armed=false; state.acceptedThisArm=Number(state.acceptedThisArm||0)+1;
+          await save({armed:false,paused:false,acceptedThisArm:state.acceptedThisArm,armedStartedAt:0,acceptancePending:false});
+          setStatus('VTO ACCEPTED!','success'); renderAll();
+          notify('VTO ACCEPTED','Amazon displayed a new VTO acceptance success state.'); beep(1050,.12); return;
+        }
+        if(Date.now()-transaction.lastAt >= 30000){ await uncertain('TIMEOUT_NO_SUCCESS'); return; }
+        const confirm=confirmButton();
+        if(confirm && transaction.confirmed.get(confirm)!==textOf(confirm)){
+          if(transaction.stage === 'CONFIRM' && !transaction.canAdvance) return;
+          if(transaction.steps >= 3){ await uncertain('CONFIRM_STEP_LIMIT'); return; }
+          if(!state.autoConfirm){ setStatus('VTO ready — Auto Confirm OFF','found'); return; }
+          diagnostic('CONFIRM','CONTROL_DETECTED');
+          transaction.confirmed.set(confirm,textOf(confirm)); transaction.steps++;
+          transaction.canAdvance=/^(next|continue)$/.test(textOf(confirm));
+          await clickVerified(confirm,'CONFIRM'); return;
+        }
+        setStatus(transaction.stage==='CONFIRM'?'Verifying VTO acceptance…':'Waiting for VTO confirmation…','found');return;
       }
-      lastClassifySignature="";
-
-      const signature=describe(best); if(signature!==lastOfferSignature){lastOfferSignature=signature;stats.found++;renderStats();alertFound(best);log("OFFER FOUND",signature);}
-      const action=actionFor(best.card);
-      if(!action){setStatus("VTO FOUND — action not recognized","warning");log("ACTION MISSING","No verified button found inside eligible offer card");return;}
-      setStatus("VTO FOUND — opening offer…","found"); await clickVerified(action.el,"OFFER ACTION");
-    } finally {scanning=false;}
+      if(!isVtoContext()){setStatus('Open Schedule → VTO','warning');return;}
+      if(isPageError()){setStatus('A to Z page error','error');return;}
+      if(state.acceptedThisArm>=Number(state.maxAcceptsPerArm||1)){await disarm('Maximum VTO accepted');return;}
+      const all=offers();
+      const signature=all.map(o=>[o.startText,o.endText,o.classification].join(':')).join('|');
+      if(signature!==detectSignature){detectSignature=signature;diagnostic('DETECT',signature||'NO_CARDS');}
+      stats.old=all.filter(o=>o.classification==='OLD').length;
+      const best=eligible()[0]; if(ui.offer)ui.offer.textContent=describe(best);
+      if(!best){setStatus('Watching for VTO','armed');renderStats();return;}
+      const action=actionFor(best.card); if(!action) return;
+      if(state.testMode){setStatus('TEST MODE — eligible VTO detected','warning');return;}
+      transaction={id:++attemptSequence,offer:best,baseline:new Set(R.successes().map(x=>x.text)),stage:'OPEN',lastAt:Date.now(),confirmed:new WeakMap(),steps:0,clicked:false};
+      stats.found++; alertFound(best); diagnostic('DETECT','ELIGIBLE_OFFER');
+      if(!await clickVerified(action.el,'OPEN') && !transaction?.clicked) transaction=null;
+    } catch(_){ stats.errors++; diagnostic('ERROR','SCAN_EXCEPTION'); if(transaction) await uncertain('SCAN_ERROR'); }
+    finally {scanning=false;}
   }
 
-  function menuButton(){ const list=clickables(); const named=list.find(el=>{const t=textOf(el),a=norm(el.getAttribute?.("aria-label")||"");return t==="menu"||t.includes("menu")||a.includes("menu");}); if(named)return named; return list.map(el=>({el,r:el.getBoundingClientRect()})).filter(x=>x.r.top>=0&&x.r.top<100&&x.r.left>=0&&x.r.left<100&&x.r.width<=85&&x.r.height<=85).sort((a,b)=>(a.r.left+a.r.top)-(b.r.left+b.r.top))[0]?.el||null; }
-  function navTarget(kind){ const list=clickables(); const scored=[]; for(const el of list){const t=textOf(el),h=norm(el.getAttribute?.("href")||""),a=norm(el.getAttribute?.("aria-label")||""); let ok=kind==="schedule"?(t==="schedule"||t.startsWith("schedule ")||a.includes("schedule")||h.includes("schedule")):(t==="vto"||t.includes("voluntary time off")||a==="vto"||a.includes("voluntary time off")||h.includes("voluntary_time_off")); if(!ok)continue; let score=0;if(el.closest?.('nav,[role="navigation"],[role="menu"]'))score+=10;if(h)score+=4;if(t===(kind==="schedule"?"schedule":"vto"))score+=4;scored.push({el,score});} return scored.sort((a,b)=>b.score-a.score)[0]?.el||null; }
-  async function findNav(kind){ let t=navTarget(kind);if(t)return t;const m=menuButton();if(!m)return null;m.setAttribute("data-vto-soft-nav","1");m.click();await sleep(300);m.removeAttribute("data-vto-soft-nav");return navTarget(kind); }
+  function navTarget(kind){
+    return clickables().find(el=>{
+      if(el.closest('[role="dialog"],[role="alertdialog"],dialog,#vto-v4-panel')) return false;
+      const t=textOf(el), href=el.getAttribute('href')||'';
+      return kind==='schedule' ? t==='schedule' : t==='vto'||t==='voluntary time off'||href.includes('/voluntary_time_off');
+    })||null;
+  }
   async function softRefresh(){
-    if(refreshing||acting||!state.armed||state.paused||Date.now()<refreshHoldUntil||(pendingActionAt&&Date.now()-pendingActionAt<30000))return false;
-    if(!isVtoContext())return false;
-    refreshing=true; setStatus("Refreshing VTO…","armed"); log("REFRESH START","soft Schedule → VTO navigation");
+    if(refreshing||scanning||acting||transaction||blocked()||Date.now()<refreshHoldUntil||!isVtoContext())return false;
+    if(eligible().length || R.query('[role="dialog"],[role="alertdialog"],[aria-modal="true"],dialog').some(visible)) {scan();return false;}
+    let schedule=navTarget('schedule'), vto=navTarget('vto');
+    if(!schedule||!vto){
+      const menu=clickables().find(el=>/^(menu|open menu|navigation menu|open navigation menu)$/.test(textOf(el)));
+      if(menu && !blocked()){menu.click();nextRefreshAt=Date.now()+Math.max(5,Number(state.refreshSeconds)||5)*1000;diagnostic('REFRESH','MENU_OPENED');return false;}
+    }
+    if(!schedule||!vto){nextRefreshAt=Date.now()+Math.max(5,Number(state.refreshSeconds)||5)*1000;diagnostic('REFRESH','NAV_MISSING');return false;}
+    refreshing=true; const generation=lifecycle; diagnostic('REFRESH','START');
     try{
-      let schedule=await findNav("schedule");
-      if(schedule){schedule.setAttribute("data-vto-soft-nav","1");schedule.click();await sleep(450);schedule.removeAttribute("data-vto-soft-nav");}
-      let vto=await findNav("vto");
-      if(!vto){stats.errors++;log("REFRESH SKIPPED","VTO navigation not found");setStatus("Refresh skipped — VTO menu not found","warning");return false;}
-      vto.setAttribute("data-vto-soft-nav","1");vto.click();await sleep(650);vto.removeAttribute("data-vto-soft-nav");stats.refreshes++;log("REFRESH COMPLETE","VTO view reopened");renderStats();return true;
-    } catch(e){stats.errors++;log("REFRESH ERROR",e?.message||e);setStatus("Refresh failed — watcher still scanning","warning");return false;}
-    finally{refreshing=false;nextRefreshAt=Date.now()+Math.max(5,Number(state.refreshSeconds)||5)*1000;}
+      if(blocked()||transaction)return false;
+      schedule.click(); await sleep(450);
+      if(blocked()||transaction||generation!==lifecycle)return false;
+      const target=navTarget('vto'); if(!target||!R.enabled(target)){diagnostic('REFRESH','VTO_NAV_MISSING');return false;}
+      target.click(); await sleep(650);
+      if(blocked()||generation!==lifecycle)return false;
+      stats.refreshes++;diagnostic('REFRESH','NAVIGATION_SENT');renderStats();return true;
+    }catch(_){stats.errors++;diagnostic('REFRESH','ERROR');return false;}
+    finally{refreshing=false;nextRefreshAt=Date.now()+Math.max(5,Number(state.refreshSeconds)||5)*1000;scan();}
   }
   function blankGuard(){ if(!state.armed||state.paused||document.readyState!=="complete")return;const main=document.querySelector("main,[role='main']");if(!main)return;const r=main.getBoundingClientRect(),t=norm(main.innerText||main.textContent||"");if(r.height>=180&&t.length<25){refreshHoldUntil=Date.now()+60000;nextRefreshAt=refreshHoldUntil;setStatus("A to Z content blank — auto refresh paused","warning");log("BLANK GUARD","Refresh paused for 60s; no forced page reload");} }
 
-  async function arm(){ const lic=await window.VTOLicense.requireValid(true);if(!lic?.valid){setStatus("License inactive","error");log("ARM BLOCKED","License inactive");return;} stats={checks:0,refreshes:0,found:0,old:0,errors:0};logs=[];pendingActionAt=0;pendingStage="";lastOfferSignature="";lastClassifySignature="";const started=Date.now();await save({armed:true,paused:false,acceptedThisArm:0,armedStartedAt:started});nextRefreshAt=started+Math.max(5,Number(state.refreshSeconds)||5)*1000;setStatus("ARMED — watching","armed");log("ARMED",`v${VERSION}`);beep(650,.08);renderAll();scan(); }
-  async function disarm(reason="Disarmed"){pendingActionAt=0;pendingStage="";lastOfferSignature="";lastClassifySignature="";stopFlash();await save({armed:false,paused:false,armedStartedAt:0});nextRefreshAt=0;refreshHoldUntil=0;setStatus(reason,"off");log("DISARMED",reason);renderAll();}
-  async function togglePause(){if(!state.armed)return;await save({paused:!state.paused});if(state.paused){setStatus("PAUSED","warning");log("PAUSED");}else{nextRefreshAt=Date.now()+Math.max(5,Number(state.refreshSeconds)||5)*1000;setStatus("ARMED — watching","armed");log("RESUMED");scan();}renderAll();}
+  async function arm(){lifecycle++;transaction=null; const lic=await window.VTOLicense.requireValid(true);if(!lic?.valid){setStatus("License inactive","error");log("ARM BLOCKED","License inactive");return;} stats={checks:0,refreshes:0,found:0,old:0,errors:0};logs=[];pendingActionAt=0;pendingStage="";lastOfferSignature="";lastClassifySignature="";const started=Date.now();await save({armed:true,paused:false,acceptedThisArm:0,armedStartedAt:started});nextRefreshAt=started+Math.max(5,Number(state.refreshSeconds)||5)*1000;setStatus("ARMED — watching","armed");log("ARMED",`v${VERSION}`);beep(650,.08);renderAll();scan(); }
+  async function disarm(reason="Disarmed"){lifecycle++;transaction=null;state.armed=false;pendingActionAt=0;pendingStage="";lastOfferSignature="";lastClassifySignature="";stopFlash();await save({armed:false,paused:false,armedStartedAt:0,acceptancePending:false});nextRefreshAt=0;refreshHoldUntil=0;setStatus(reason,"off");log("DISARMED",reason);renderAll();}
+  async function togglePause(){lifecycle++;if(!state.armed)return;await save({paused:!state.paused});if(state.paused){setStatus("PAUSED","warning");log("PAUSED");}else{nextRefreshAt=Date.now()+Math.max(5,Number(state.refreshSeconds)||5)*1000;setStatus("ARMED — watching","armed");log("RESUMED");scan();}renderAll();}
 
   function renderStats(){if(ui.stats)ui.stats.textContent=`Checks ${stats.checks} • Refreshes ${stats.refreshes} • Found ${stats.found} • Old ${stats.old} • Errors ${stats.errors} • Accepted ${state.acceptedThisArm}/1`;}
   function renderLog(){if(!ui.log)return;if(!logs.length){ui.log.innerHTML='<div class="vto-empty">No activity yet</div>';return;}ui.log.innerHTML=logs.slice(0,18).map(x=>`<div class="vto-log-entry"><b>${esc(x.time)}</b> <span>${esc(x.step)}</span>${x.detail?`<small>${esc(x.detail)}</small>`:""}</div>`).join("");}
@@ -247,7 +166,7 @@ async function handleSessionDialog(){
   function toggle(btn,on,label){if(!btn)return;btn.classList.toggle("on",!!on);btn.textContent=`${label}: ${on?"ON":"OFF"}`;}
   function renderAll(){ if(!panel)return;ui.arm.textContent=state.armed?"DISARM VTO":"ARM VTO";ui.arm.classList.toggle("disarm",state.armed);ui.pause.textContent=state.paused?"RESUME":"PAUSE";ui.pause.disabled=!state.armed;toggle(ui.auto,state.autoConfirm,"Auto Confirm");toggle(ui.test,state.testMode,"Test Mode");toggle(ui.sound,state.soundEnabled,"Sound");toggle(ui.notify,state.notificationsEnabled,"Notify");toggle(ui.flash,state.tabFlashEnabled,"Tab Flash");toggle(ui.longest,state.preferLongest,"Prefer Longest");ui.refresh.value=String(Math.max(5,Number(state.refreshSeconds)||5));ui.min.value=String(state.minHours??0);ui.after.value=String(state.startAfter??"any");ui.interval.textContent=`${Math.max(5,Number(state.refreshSeconds)||5)}s`;panel.classList.toggle("vto-minimized",!!state.panelMinimized);renderStats();renderLog(); }
 
-  async function copyDiagnostics(){ const header=[`VTO Watcher v${VERSION}`,`URL: ${location.href}`,`armed=${state.armed} paused=${state.paused} autoConfirm=${state.autoConfirm} testMode=${state.testMode}`,`refresh=${state.refreshSeconds}s minHours=${state.minHours} startAfter=${state.startAfter} preferLongest=${state.preferLongest}`,`pendingStage=${pendingStage||"none"} pendingAgeMs=${pendingActionAt?Date.now()-pendingActionAt:0}`,`eligibleOffers=${eligible().length} totalOffers=${offers().length} confirmVisible=${Boolean(confirmButton())}`,`stats: ${JSON.stringify(stats)}`,"--- activity ---"]; const body=logs.slice().reverse().map(x=>`${x.time} | ${x.step}${x.detail?` | ${x.detail}`:""}`);try{await navigator.clipboard.writeText([...header,...body].join("\n"));log("DIAGNOSTICS COPIED");}catch(e){log("COPY FAILED",e?.message||e);} }
+  async function copyDiagnostics(){ const header=[`VTO Watcher v${VERSION}`,`URL: ${location.origin}${location.pathname}`,`armed=${state.armed} paused=${state.paused} autoConfirm=${state.autoConfirm} testMode=${state.testMode}`,`refresh=${state.refreshSeconds}s minHours=${state.minHours} startAfter=${state.startAfter} preferLongest=${state.preferLongest}`,`pendingStage=${pendingStage||"none"} pendingAgeMs=${pendingActionAt?Date.now()-pendingActionAt:0}`,`eligibleOffers=${eligible().length} totalOffers=${offers().length} confirmVisible=${Boolean(confirmButton())}`,`stats: ${JSON.stringify(stats)}`,"--- activity ---"]; header.push("--- structured events ---",...R.events.map(e=>JSON.stringify(e))); const body=logs.slice().reverse().map(x=>`${x.time} | ${x.step}${x.detail?` | ${x.detail}`:""}`);try{await navigator.clipboard.writeText([...header,...body].join("\n"));log("DIAGNOSTICS COPIED");}catch(e){log("COPY FAILED",e?.message||e);} }
 
   function buildPanel(){
     if(document.getElementById("vto-v4-panel")){panel=document.getElementById("vto-v4-panel");return;}
@@ -274,6 +193,6 @@ async function handleSessionDialog(){
   }
   chrome.storage.onChanged.addListener((changes,area)=>{if(area!=="local")return;for(const [k,v] of Object.entries(changes))if(k in DEFAULTS)state[k]=v.newValue;if(state.armed&&!state.armedStartedAt){state.armedStartedAt=Date.now();chrome.storage.local.set({armedStartedAt:state.armedStartedAt}).catch(()=>{});}renderAll();});
 
-  async function init(){state=await chrome.storage.local.get(DEFAULTS);state.refreshSeconds=Math.max(5,+state.refreshSeconds||5);if(state.armed&&!state.armedStartedAt){state.armedStartedAt=Date.now();await chrome.storage.local.set({armedStartedAt:state.armedStartedAt});}nextRefreshAt=Date.now()+state.refreshSeconds*1000;buildPanel();setStatus(state.armed?(state.paused?"PAUSED":"ARMED — watching"):"DISARMED",state.armed?(state.paused?"warning":"armed"):"off");const mo=new MutationObserver(()=>{clearTimeout(observerTimer);observerTimer=setTimeout(scan,250);});mo.observe(document.documentElement,{childList:true,subtree:true,characterData:true});setInterval(heartbeat,250);setInterval(()=>{blankGuard();scan();},1200);scan();window.VTOLicense.startWatch(async()=>{if(state.armed)await disarm("License inactive");if(panel)panel.style.display="none";});}
+  async function init(){state=await chrome.storage.local.get({...DEFAULTS,acceptancePending:false});if(state.acceptancePending){state.paused=true;await save({paused:true});diagnostic("VERIFY","INTERRUPTED_ATTEMPT_CHECK_AMAZON");}state.refreshSeconds=Math.max(5,+state.refreshSeconds||5);if(state.armed&&!state.armedStartedAt){state.armedStartedAt=Date.now();await chrome.storage.local.set({armedStartedAt:state.armedStartedAt});}nextRefreshAt=Date.now()+state.refreshSeconds*1000;buildPanel();setStatus(state.armed?(state.paused?"PAUSED":"ARMED — watching"):"DISARMED",state.armed?(state.paused?"warning":"armed"):"off");const mo=new MutationObserver(records=>{if(records.every(r=>(r.target.nodeType===1?r.target:r.target.parentElement)?.closest?.("#vto-v4-panel")))return;clearTimeout(observerTimer);observerTimer=setTimeout(scan,100);});mo.observe(document.documentElement,{childList:true,subtree:true,characterData:true});setInterval(heartbeat,250);setInterval(()=>{blankGuard();scan();},1200);scan();window.VTOLicense.startWatch(async()=>{if(state.armed)await disarm("License inactive");if(panel)panel.style.display="none";});}
   window.VTOLicense.waitForValid().then(init).catch(()=>{});
 })();

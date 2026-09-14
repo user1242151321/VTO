@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "VTO Watcher",
-  "version": "4.6.4",
-  "description": "VTO Watcher v4.6.4 adds a dedicated Amazon session-continuation guard that detects and clicks safe Stay logged in prompts independently of the VTO scan loop, while keeping the 4.6.3 live-offer fixes.",
+  "version": "4.6.5",
+  "description": "VTO Watcher: scoped session continuation, isolated offer detection, acceptance transaction and deterministic diagnostics. Desktop UI preserved.",
   "permissions": [
     "notifications",
     "storage",
@@ -26,6 +26,8 @@
         "https://atoz.amazon.work/*"
       ],
       "js": [
+        "reliability_465.js",
+        "session_guard_464.js",
         "license_guard.js",
         "vto_engine_450.js"
       ],
@@ -40,6 +42,7 @@
         "https://atoz.amazon.work/*"
       ],
       "js": [
+        "reliability_465.js",
         "session_guard_464.js"
       ],
       "all_frames": true,

@@ -1,74 +1,27 @@
-VTO WATCHER V4 — CHROME EXTENSION BUILD
+# VTO Watcher 4.6.5
 
-WHAT THIS IS
-------------
-A Manifest V3 Chrome extension version of the VTO Watcher.
+This release hardens the existing 4.6.4 watcher without changing its panel markup, CSS, popup, proportions, or licensing behavior.
 
-This build does NOT include the license-key system yet.
-The extension layer comes first so you can verify the VTO logic and UI.
+- One scoped session handler recognizes visible continuation prompts and safe controls, with bounded retries. Password, MFA, CAPTCHA and login-required states block actions. Clicking continuation is recorded separately from prompt dismissal; neither proves the server extended its session.
+- Offer boundaries count repeated time ranges individually, including identical times on neighboring cards. Hidden filled labels are excluded. Disabled, ambiguous, contradictory and unrecognized cards cannot trigger acceptance.
+- A selected offer starts a transaction before its click. Refreshes remain blocked through confirmation and verification. A timeout pauses the watcher rather than repeating a possibly submitted action. A non-sensitive pending flag survives a page reload and pauses an interrupted attempt.
+- Confirmation requires the selected offer plus scoped VTO context. Accessible button labels, role buttons and bounded Next/Continue steps are supported. Only a newly visible, positive VTO acceptance message can count as success; old messages, disappearing cards and filled states cannot.
+- Copy Diagnostics includes bounded, sequenced DETECT, OPEN, CONFIRM, VERIFY, SESSION and REFRESH events with attempt IDs. URL query strings are excluded. No Amazon credentials, cookies or tokens are read or stored.
+- The five-second minimum refresh remains enforced. Navigation uses named Schedule/VTO/menu controls; there are no coordinate guesses or forced reloads.
 
-MAIN FEATURES
--------------
-- 5-second minimum refresh interval
-- Draggable dashboard
-- Minimize button
-- Pause / Resume
-- Scan Now
-- Auto Confirm toggle
-- Test Mode
-- Sound alerts
-- Chrome desktop notifications
-- Browser-tab flashing when VTO is found
-- Exact detected VTO details when available
-- Minimum-hours filter
-- Start-after filter
-- Prefer-longest-offer mode
-- Old / filled / already-accepted VTO protection
-- Fresh-confirmation success detection
-- Copy / Clear debug log
-- Max 1 new VTO per arm
-- Settings saved with chrome.storage.local
+## Validation
 
-INSTALL
--------
-1. Extract this ZIP to a normal folder.
-2. Open Chrome.
-3. Go to: chrome://extensions
-4. Turn on Developer mode.
-5. Click "Load unpacked".
-6. Select the extracted "vto_watcher_v4_extension" folder.
-7. Open Amazon A to Z.
-8. Go to Schedule -> VTO.
-9. The VTO Watcher V4 panel should appear.
+Run `npm ci` then `npm test` for the deterministic jsdom/fake-clock fixture suite. `node tests/browser-check.cjs` checks the real rendered panel against source commit d31896c42ef4d0911ed469d41c6ea775d43f5613, and exercises a mixed-card acceptance flow in Chromium. On Windows it uses installed Chrome; elsewhere install Playwright Chromium first. Set VTO_CHROME_PATH to override the executable. Git history must contain the baseline commit.
 
-FIRST TEST
-----------
-Use:
-- Refresh: 5 or 10 seconds
-- Auto Confirm: OFF
-- Test Mode: OFF
-- Notifications: ON
-- Tab Flash: ON
-- Minimum hours: 0
-- Start after: Any time
+20 fixture tests and the Chromium check passed locally before packaging. CI repeats the checks on source pushes. All CSS and popup files are unchanged. The release ZIP contains only active extension files and installation instructions; its contents are compared byte-for-byte with the validated source before publishing.
 
-IMPORTANT
----------
-The extension only acts on the visible Amazon A to Z VTO page.
-It does not store your Amazon password or scrape login tokens.
-It does not bypass CAPTCHA, MFA, access controls, or rate limits.
+## Install and live check
 
-Amazon can change its page markup at any time. If the current VTO interface
-changes, selectors may need to be updated.
+1. Pull the private source and reload the existing unpacked extension, or extract the new ZIP over the existing unpacked extension folder and reload it in chrome://extensions.
+2. Close old A to Z tabs and reopen one VTO tab so old injected scripts are removed. Confirm version 4.6.5 in the extension popup or Copy Diagnostics. The preserved panel theme has an older decorative version badge.
+3. Sign in manually, keep the computer awake and Chrome running, and check the VTO page is loaded. Choose the intended filters, Auto Confirm ON and Test Mode OFF, then arm. Keep notifications enabled.
+4. If the watcher pauses with an uncertain/interrupted acceptance, inspect Amazon's schedule/acceptance state before disarming and rearming. Do not treat a click or a notification as stronger evidence than Amazon's displayed result.
 
-For the first REAL available VTO, it is safest to leave Auto Confirm OFF
-so the current confirmation UI can be verified once.
+## Remaining live risk
 
-NEXT PHASE
-----------
-After this extension build works correctly, the license system can be added:
-- license-key activation screen
-- server-side validation
-- device limits
-- expiration / revocation
-- admin license generator
+These fixtures are mocked; no real Amazon VTO was accepted during validation. Amazon can change DOM, labels, authentication rules or success wording; closed shadow DOM, inaccessible frames, cross-domain sign-in redirects, sleeping/discarded tabs, network delays and already-claimed offers remain risks. Session continuation cannot override server-enforced expiry. Use one armed A to Z tab; cross-tab coordination is not provided. An unrecognized state deliberately pauses or remains unknown rather than guessing an action. No guarantee of VTO availability, acceptance or uninterrupted login is made.
