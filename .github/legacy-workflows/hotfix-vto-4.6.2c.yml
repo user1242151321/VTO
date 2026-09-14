@@ -1,0 +1,128 @@
+name: Hotfix VTO Watcher 4.6.2c
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hotfix-vto-4.6.2c.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  hotfix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply robust acceptance hotfix
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json,re
+
+          p=Path('extension/vto_engine_450.js')
+          s=p.read_text()
+
+          def sub(pattern,repl,name,flags=0):
+              global s
+              s2,n=re.subn(pattern,repl,s,count=1,flags=flags)
+              if n!=1:
+                  raise SystemExit(f'{name}: expected 1 replacement, got {n}')
+              s=s2
+
+          sub(r'''  const clickables = \(root=document\) => \[\.\.\.root\.querySelectorAll\('button,a\[href\],\[role="button"\],\[role="menuitem"\],\[role="tab"\],input\[type="button"\],input\[type="submit"\],\[tabindex\]'\)\]\.filter\(visible\)\.filter\(el=>!el\.closest\?\.\("#vto-v4-panel"\)\);''',
+          '''  const CLICKABLE_SELECTOR = 'button,a[href],[role="button"],[role="menuitem"],[role="tab"],input[type="button"],input[type="submit"],[tabindex]';
+          const clickables = (root=document) => {
+            const found=[...root.querySelectorAll(CLICKABLE_SELECTOR)];
+            if(root instanceof Element && root.matches(CLICKABLE_SELECTOR)) found.unshift(root);
+            return [...new Set(found)].filter(visible).filter(el=>!el.closest?.("#vto-v4-panel"));
+          };''','clickables')
+
+          action_block='''  function actionFor(card){
+            const acts=clickables(card);
+            const wrapper=card?.closest?.(CLICKABLE_SELECTOR);
+            if(wrapper&&visible(wrapper)&&!wrapper.closest?.("#vto-v4-panel")&&!acts.includes(wrapper)) acts.unshift(wrapper);
+            const direct=["accept","accept vto","claim","claim vto","take vto","request vto","get vto","request","apply","apply vto"];
+            let el=acts.find(x=>direct.some(k=>{const t=textOf(x);return t===k||t.startsWith(k+" ")||t.includes(" "+k);}));
+            if(el)return {el,label:textOf(el)||"VTO action"};
+            const openers=["select","select vto","continue","view","details","open","next","review","choose"];
+            el=acts.find(x=>openers.some(k=>{const t=textOf(x);return t===k||t.startsWith(k+" ");}));
+            if(el)return {el,label:textOf(el)};
+            if(card instanceof Element && card.matches(CLICKABLE_SELECTOR) && visible(card)) return {el:card,label:"clickable VTO card"};
+            return null;
+          }
+          function confirmButton(){
+            const all=clickables();
+            let el=all.find(el=>{const t=textOf(el);return t==="confirm"||t==="confirm vto"||t.includes("confirm accept")||t.includes("confirm acceptance")||t==="yes, accept"||t==="yes accept"||t==="accept vto"||t==="accept voluntary time off";});
+            if(el)return el;
+            const roots=[...document.querySelectorAll('[role="dialog"],[aria-modal="true"],dialog,form')].filter(visible).filter(root=>{const t=norm(root.innerText||root.textContent||"");return t.includes("vto")||t.includes("voluntary time off")||t.includes("accept")||t.includes("claim");});
+            for(const root of roots){
+              el=clickables(root).find(x=>{const t=textOf(x);return ["submit","submit request","complete","confirm","accept","accept vto","yes","continue"].some(k=>t===k||t.startsWith(k+" "));});
+              if(el)return el;
+            }
+            return null;
+          }
+'''
+          sub(r'  function actionFor\(card\)\{.*?\n  function successDetected\(\)',action_block+'  function successDetected()', 'action/confirm block',re.S)
+
+          sub(r'''    try\{ el\.setAttribute\("data-vto-engine-action","1"\); el\.scrollIntoView\(\{block:"center",behavior:"auto"\}\); await sleep\(120\); el\.click\(\); pendingActionAt=Date\.now\(\); pendingStage=stage; await sleep\(650\); return true; \}''',
+          '''    try{ el.setAttribute("data-vto-engine-action","1"); el.scrollIntoView({block:"center",behavior:"auto"}); await sleep(120); el.click(); pendingActionAt=Date.now(); pendingStage=stage; nextRefreshAt=Math.max(nextRefreshAt,Date.now()+30000); log("REFRESH HOLD",`30s while ${stage} completes`); await sleep(650); return true; }''','click hold')
+
+          sub(r'''      if\(pendingStage==="CONFIRM CLICK"&&pendingActionAt&&Date\.now\(\)-pendingActionAt<5000\)\{setStatus\("Verifying VTO acceptance…","found"\);return;\}''',
+          '''      if(pendingStage==="CONFIRM CLICK"&&pendingActionAt&&Date.now()-pendingActionAt<15000){setStatus("Verifying VTO acceptance…","found");return;}''','confirm wait')
+
+          sub(r'''      if\(pendingStage==="OFFER ACTION"&&pendingActionAt&&Date\.now\(\)-pendingActionAt<5000\)\{setStatus\("Waiting for VTO offer…","found"\);return;\}''',
+          '''      if(pendingStage==="OFFER ACTION"&&pendingActionAt&&Date.now()-pendingActionAt<20000){setStatus("Waiting for VTO confirmation…","found");return;}
+              if(pendingActionAt&&Date.now()-pendingActionAt>=30000){log("ACTION TIMEOUT",`${pendingStage||"action"} did not complete within 30s; resuming scan`);pendingActionAt=0;pendingStage="";}''','offer wait')
+
+          sub(r'''    if\(refreshing\|\|!state\.armed\|\|state\.paused\|\|Date\.now\(\)<refreshHoldUntil\)return false;''',
+          '''    if(refreshing||acting||!state.armed||state.paused||Date.now()<refreshHoldUntil||(pendingActionAt&&Date.now()-pendingActionAt<30000))return false;''','refresh race guard')
+
+          # Add acceptance-state diagnostics without making UI changes.
+          old='''`refresh=${state.refreshSeconds}s minHours=${state.minHours} startAfter=${state.startAfter} preferLongest=${state.preferLongest}`,`stats: ${JSON.stringify(stats)}`'''
+          new='''`refresh=${state.refreshSeconds}s minHours=${state.minHours} startAfter=${state.startAfter} preferLongest=${state.preferLongest}`,`pendingStage=${pendingStage||"none"} pendingAgeMs=${pendingActionAt?Date.now()-pendingActionAt:0}`,`eligibleOffers=${eligible().length} totalOffers=${offers().length} confirmVisible=${Boolean(confirmButton())}`,`stats: ${JSON.stringify(stats)}`'''
+          if old not in s: raise SystemExit('diagnostics marker missing')
+          s=s.replace(old,new,1)
+
+          p.write_text(s)
+
+          p=Path('extension/manifest.json')
+          m=json.loads(p.read_text())
+          m['version']='4.6.2'
+          m['description']='VTO Watcher v4.6.2 fixes the live acceptance race by holding refreshes during offer and confirmation flow, broadens safe VTO action recognition, and keeps the restored 4.6.1 UI.'
+          p.write_text(json.dumps(m,indent=2)+'\n')
+
+          p=Path('CURRENT_VERSIONS.json')
+          v=json.loads(p.read_text())
+          v['extension_version']='4.6.2'
+          v['watcher_engine']='vto_engine_450.js (4.6.2 acceptance hotfix)'
+          v['popup_theme']='popup_452.css'
+          v.pop('health_layer',None)
+          p.write_text(json.dumps(v,indent=2)+'\n')
+          PY
+
+      - name: Validate hotfix
+        run: |
+          set -euo pipefail
+          node --check extension/vto_engine_450.js
+          node --check extension/popup.js
+          python - <<'PY'
+          import json
+          s=open('extension/vto_engine_450.js').read()
+          m=json.load(open('extension/manifest.json'))
+          assert m['version']=='4.6.2'
+          assert m['content_scripts'][0]['js']==['license_guard.js','vto_engine_450.js']
+          assert m['content_scripts'][0]['css']==['content.css','content_450.css']
+          for marker in ['CLICKABLE_SELECTOR','clickable VTO card','Waiting for VTO confirmation','REFRESH HOLD','pendingActionAt&&Date.now()-pendingActionAt<30000','confirmVisible=${Boolean(confirmButton())}']:
+              assert marker in s, marker
+          PY
+
+      - name: Commit hotfix
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add extension/vto_engine_450.js extension/manifest.json CURRENT_VERSIONS.json
+          git commit -m "Fix live VTO acceptance race in 4.6.2"
+          git push

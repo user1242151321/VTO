@@ -1,0 +1,130 @@
+name: Hotfix VTO Watcher 4.6.2b
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hotfix-vto-4.6.2b.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  hotfix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Patch acceptance flow safely
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json
+
+          p=Path('extension/vto_engine_450.js')
+          s=p.read_text()
+
+          def once(old,new,name):
+              global s
+              if old not in s:
+                  raise SystemExit(f'missing marker: {name}')
+              s=s.replace(old,new,1)
+
+          once(
+          '''  const clickables = (root=document) => [...root.querySelectorAll('button,a[href],[role="button"],[role="menuitem"],[role="tab"],input[type="button"],input[type="submit"],[tabindex]')].filter(visible).filter(el=>!el.closest?.("#vto-v4-panel"));''',
+          '''  const CLICKABLE_SELECTOR = 'button,a[href],[role="button"],[role="menuitem"],[role="tab"],input[type="button"],input[type="submit"],[tabindex]';
+          const clickables = (root=document) => {
+            const found=[...root.querySelectorAll(CLICKABLE_SELECTOR)];
+            if(root instanceof Element && root.matches(CLICKABLE_SELECTOR)) found.unshift(root);
+            return [...new Set(found)].filter(visible).filter(el=>!el.closest?.("#vto-v4-panel"));
+          };''', 'clickables')
+
+          once('''  function hasRange(text){ return /\\b\\d{1,2}:\\d{2}\\s*(?:am|pm)\\s*-\\s*\\d{1,2}:\\d{2}\\s*(?:am|pm)\\b/i.test(String(text||"")); }''',
+               '''  function hasRange(text){ return /\\b\\d{1,2}:\\d{2}\\s*(?:am|pm)\\s*[-–—]\\s*\\d{1,2}:\\d{2}\\s*(?:am|pm)\\b/i.test(String(text||"")); }''','hasRange')
+
+          once('''  function rangeInfo(text){ const m=String(text||"").match(/(\\d{1,2}:\\d{2}\\s*(?:am|pm))\\s*-\\s*(\\d{1,2}:\\d{2}\\s*(?:am|pm))/i); if(!m)return null; const start=clockMinutes(m[1]); let end=clockMinutes(m[2]); if(start==null||end==null)return null; if(end<=start)end+=1440; return {startText:m[1],endText:m[2],startMinutes:start,hours:(end-start)/60}; }''',
+               '''  function rangeInfo(text){ const m=String(text||"").match(/(\\d{1,2}:\\d{2}\\s*(?:am|pm))\\s*[-–—]\\s*(\\d{1,2}:\\d{2}\\s*(?:am|pm))/i); if(!m)return null; const start=clockMinutes(m[1]); let end=clockMinutes(m[2]); if(start==null||end==null)return null; if(end<=start)end+=1440; return {startText:m[1],endText:m[2],startMinutes:start,hours:(end-start)/60}; }''','rangeInfo')
+
+          once('''    const direct=["accept","claim","take vto","request vto","get vto","request"];''',
+               '''    const direct=["accept","accept vto","claim","claim vto","take vto","request vto","get vto","request","apply","apply vto"];''','direct labels')
+          once('''    const openers=["select","continue","view","details","open"];''',
+               '''    const openers=["select","select vto","continue","view","details","open","next","review","choose"];''','opener labels')
+          once('''    const acts=clickables(card);''',
+               '''    const acts=clickables(card);
+            const wrapper=card?.closest?.(CLICKABLE_SELECTOR);
+            if(wrapper&&visible(wrapper)&&!wrapper.closest?.("#vto-v4-panel")&&!acts.includes(wrapper)) acts.unshift(wrapper);''','card wrapper')
+          once('''    return el?{el,label:textOf(el)}:null;
+          }
+          function confirmButton(){ return clickables().find(el=>{const t=textOf(el); return t==="confirm"||t==="confirm vto"||t.includes("confirm accept")||t.includes("confirm acceptance")||t==="yes, accept"||t==="yes accept";})||null; }''',
+               '''    if(el)return {el,label:textOf(el)};
+            if(card instanceof Element && card.matches(CLICKABLE_SELECTOR) && visible(card)) return {el:card,label:"clickable VTO card"};
+            return null;
+          }
+          function confirmButton(){
+            const all=clickables();
+            let el=all.find(el=>{const t=textOf(el);return t==="confirm"||t==="confirm vto"||t.includes("confirm accept")||t.includes("confirm acceptance")||t==="yes, accept"||t==="yes accept"||t==="accept vto"||t==="accept voluntary time off";});
+            if(el)return el;
+            const roots=[...document.querySelectorAll('[role="dialog"],[aria-modal="true"],dialog,form')].filter(visible).filter(root=>{const t=norm(root.innerText||root.textContent||"");return t.includes("vto")||t.includes("voluntary time off")||t.includes("accept")||t.includes("claim");});
+            for(const root of roots){
+              el=clickables(root).find(x=>{const t=textOf(x);return ["submit","submit request","complete","confirm","accept","accept vto","yes","continue"].some(k=>t===k||t.startsWith(k+" "));});
+              if(el)return el;
+            }
+            return null;
+          }''','confirm function')
+
+          once('''    try{ el.setAttribute("data-vto-engine-action","1"); el.scrollIntoView({block:"center",behavior:"auto"}); await sleep(120); el.click(); pendingActionAt=Date.now(); pendingStage=stage; await sleep(650); return true; }''',
+               '''    try{ el.setAttribute("data-vto-engine-action","1"); el.scrollIntoView({block:"center",behavior:"auto"}); await sleep(120); el.click(); pendingActionAt=Date.now(); pendingStage=stage; nextRefreshAt=Math.max(nextRefreshAt,Date.now()+30000); log("REFRESH HOLD",`30s while ${stage} completes`); await sleep(650); return true; }''','action refresh hold')
+
+          once('''      if(pendingStage==="CONFIRM CLICK"&&pendingActionAt&&Date.now()-pendingActionAt<5000){setStatus("Verifying VTO acceptance…","found");return;}''',
+               '''      if(pendingStage==="CONFIRM CLICK"&&pendingActionAt&&Date.now()-pendingActionAt<15000){setStatus("Verifying VTO acceptance…","found");return;}''','confirm wait')
+          once('''      if(pendingStage==="OFFER ACTION"&&pendingActionAt&&Date.now()-pendingActionAt<5000){setStatus("Waiting for VTO offer…","found");return;}''',
+               '''      if(pendingStage==="OFFER ACTION"&&pendingActionAt&&Date.now()-pendingActionAt<20000){setStatus("Waiting for VTO confirmation…","found");return;}
+              if(pendingActionAt&&Date.now()-pendingActionAt>=30000){log("ACTION TIMEOUT",`${pendingStage||"action"} did not complete within 30s; resuming scan`);pendingActionAt=0;pendingStage="";}''','offer wait')
+
+          once('''    if(refreshing||!state.armed||state.paused||Date.now()<refreshHoldUntil)return false;''',
+               '''    if(refreshing||acting||!state.armed||state.paused||Date.now()<refreshHoldUntil||(pendingActionAt&&Date.now()-pendingActionAt<30000))return false;''','refresh race guard')
+
+          once('''`refresh=${state.refreshSeconds}s minHours=${state.minHours} startAfter=${state.startAfter} preferLongest=${state.preferLongest}`,`stats: ${JSON.stringify(stats)}`''',
+               '''`refresh=${state.refreshSeconds}s minHours=${state.minHours} startAfter=${state.startAfter} preferLongest=${state.preferLongest}`,`pendingStage=${pendingStage||"none"} pendingAgeMs=${pendingActionAt?Date.now()-pendingActionAt:0}`,`eligibleOffers=${eligible().length} totalOffers=${offers().length} confirmVisible=${Boolean(confirmButton())}`,`stats: ${JSON.stringify(stats)}`''','diagnostics')
+
+          p.write_text(s)
+
+          p=Path('extension/manifest.json')
+          m=json.loads(p.read_text())
+          m['version']='4.6.2'
+          m['description']='VTO Watcher v4.6.2 fixes the live VTO acceptance race by holding refreshes during offer and confirmation flow, broadens safe VTO action recognition, and keeps the restored 4.6.1 UI.'
+          p.write_text(json.dumps(m,indent=2)+'\n')
+
+          p=Path('CURRENT_VERSIONS.json')
+          v=json.loads(p.read_text())
+          v['extension_version']='4.6.2'
+          v['watcher_engine']='vto_engine_450.js (4.6.2 acceptance hotfix)'
+          v['popup_theme']='popup_452.css'
+          v.pop('health_layer',None)
+          p.write_text(json.dumps(v,indent=2)+'\n')
+          PY
+
+      - name: Validate hotfix
+        run: |
+          set -euo pipefail
+          node --check extension/vto_engine_450.js
+          node --check extension/popup.js
+          python - <<'PY'
+          import json
+          s=open('extension/vto_engine_450.js').read()
+          m=json.load(open('extension/manifest.json'))
+          assert m['version']=='4.6.2'
+          assert m['content_scripts'][0]['js']==['license_guard.js','vto_engine_450.js']
+          assert m['content_scripts'][0]['css']==['content.css','content_450.css']
+          for marker in ['CLICKABLE_SELECTOR','clickable VTO card','Waiting for VTO confirmation','REFRESH HOLD','pendingActionAt&&Date.now()-pendingActionAt<30000','confirmVisible=${Boolean(confirmButton())}']:
+              assert marker in s, marker
+          PY
+
+      - name: Commit hotfix
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add extension/vto_engine_450.js extension/manifest.json CURRENT_VERSIONS.json
+          git commit -m "Fix live VTO acceptance race in 4.6.2"
+          git push

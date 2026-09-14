@@ -1,0 +1,40 @@
+name: Run VTO Watcher 4.6.3 hotfix
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/run-hotfix-vto-4.6.3.yml'
+      - '.github/scripts/patch_463.py'
+
+permissions:
+  contents: write
+
+jobs:
+  hotfix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        run: python .github/scripts/patch_463.py
+      - name: Validate
+        run: |
+          node --check extension/vto_engine_450.js
+          node --check extension/popup.js
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          m=json.load(open('extension/manifest.json'))
+          assert m['version']=='4.6.3'
+          s=Path('extension/vto_engine_450.js').read_text()
+          for x in ['timeRanges(text)','staleLabelInCard(card)','strongLiveAction(card)','CLASSIFY','pendingActionAt&&Date.now()-pendingActionAt<30000']:
+              assert x in s, x
+          PY
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add extension/vto_engine_450.js extension/manifest.json CURRENT_VERSIONS.json
+          git commit -m "Fix fresh VTO card classification in 4.6.3"
+          git push

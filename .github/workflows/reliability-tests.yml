@@ -1,9 +1,9 @@
 name: VTO reliability tests
 on:
   push:
-    paths: ['extension/**', 'tests/**', 'package*.json', '.github/workflows/reliability-tests.yml']
+    paths: ['extension/**', 'tests/**', 'package*.json', '.github/**']
   pull_request:
-    paths: ['extension/**', 'tests/**', 'package*.json', '.github/workflows/reliability-tests.yml']
+    paths: ['extension/**', 'tests/**', 'package*.json', '.github/**']
 permissions:
   contents: read
 jobs:
