@@ -1,0 +1,46 @@
+name: Validate VTO Watcher 4.7.0
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'extension/filters_470.js'
+      - 'extension/vto_engine_450.js'
+      - 'extension/popup.js'
+      - 'extension/popup.html'
+      - 'extension/popup_470.css'
+      - 'extension/manifest.json'
+      - 'tests/filter_470.test.js'
+      - '.github/workflows/validate-vto-4.7.0.yml'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: JavaScript syntax
+        run: |
+          node --check extension/filters_470.js
+          node --check extension/reliability_465.js
+          node --check extension/session_guard_464.js
+          node --check extension/vto_engine_450.js
+          node --check extension/popup.js
+          node --check extension/background_450.js
+      - name: Filter behavior tests
+        run: node tests/filter_470.test.js
+      - name: Manifest and popup wiring
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          m=json.load(open('extension/manifest.json'))
+          assert m['version']=='4.7.0'
+          js=m['content_scripts'][0]['js']
+          assert 'filters_470.js' in js and js.index('filters_470.js') < js.index('vto_engine_450.js')
+          h=Path('extension/popup.html').read_text()
+          assert 'popup_470.css' in h
+          assert h.index('filters_470.js') < h.index('popup.js')
+          for p in ['extension/filters_470.js','extension/popup_470.css']:
+              assert Path(p).is_file() and Path(p).stat().st_size>0
+          PY
