@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "VTO Watcher",
-  "version": "4.7.0",
-  "description": "VTO Watcher v4.7.0 adds advanced VTO matching filters inspired by public AtoZ Shift Helper features: dates, weekdays, allowed hours, min/max length, priority windows, persistent settings, safe random refresh, transactional acceptance, session protection, GitHub updates, and Cloudflare licensing.",
+  "version": "4.7.1",
+  "description": "VTO Watcher v4.7.1 keeps the 4.7.0 matching and reliability features while changing the popup and floating watcher to a cleaner rectangular UI with smaller corner radii.",
   "permissions": [
     "notifications",
     "storage",
@@ -34,7 +34,8 @@
       ],
       "css": [
         "content.css",
-        "content_450.css"
+        "content_450.css",
+        "content_471.css"
       ],
       "run_at": "document_idle"
     },
