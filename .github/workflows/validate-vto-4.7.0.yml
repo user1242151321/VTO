@@ -14,6 +14,9 @@ on:
       - 'tests/filter_470.test.js'
       - '.github/workflows/validate-vto-4.7.0.yml'
 
+permissions:
+  contents: write
+
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -44,3 +47,13 @@ jobs:
           for p in ['extension/filters_470.js','extension/popup_470.css']:
               assert Path(p).is_file() and Path(p).stat().st_size>0
           PY
+
+      - name: Mark successful validation
+        run: |
+          echo "VTO Watcher 4.7.0 validated" > VALIDATED_470.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add VALIDATED_470.txt
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Mark VTO Watcher 4.7.0 validated"
+          git push
