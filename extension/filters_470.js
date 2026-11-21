@@ -64,7 +64,9 @@
   }
   function dateAllowed(meta,state){
     const days=state.allowedDays||DEFAULTS.allowedDays;
+    const restrictedDays=DAY_KEYS.some(k=>days[k]===false);
     if(meta.weekday!=null && days[DAY_KEYS[meta.weekday]]===false)return false;
+    if(meta.weekday==null && restrictedDays)return false;
     if(!state.dateFilterEnabled)return true;
     if(!meta.key)return false;
     const ranges=(state.dateRanges||[]).filter(r=>r&&r.start&&r.end);
