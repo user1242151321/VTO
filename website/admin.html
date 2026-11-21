@@ -9,66 +9,66 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=square-admin-472">
   <style>
     .admin-body { min-height: 100vh; }
     .admin-header { border-bottom-color: var(--line); }
     .admin-nav { grid-template-columns: 1fr auto; }
-    .owner-tag { margin-left: 2px; padding: 4px 8px; border: 1px solid rgba(84,240,165,.18); border-radius: 999px; color: var(--green); background: rgba(84,240,165,.06); font-size: 8px; letter-spacing: .12em; }
+    .owner-tag { margin-left: 2px; padding: 4px 8px; border: 1px solid rgba(84,240,165,.18); border-radius:0px; color: var(--green); background: rgba(84,240,165,.06); font-size: 8px; letter-spacing: .12em; }
     .admin-main { width: min(1180px, calc(100% - 40px)); margin: 0 auto; padding: 72px 0 90px; }
     .admin-login-wrap { min-height: calc(100vh - 170px); display: grid; place-items: center; }
-    .admin-login { width: min(470px, 100%); padding: 30px; border: 1px solid var(--line); border-radius: 19px; background: linear-gradient(145deg, rgba(255,255,255,.03), rgba(255,255,255,.012)); box-shadow: var(--shadow); }
+    .admin-login { width: min(470px, 100%); padding: 30px; border: 1px solid var(--line); border-radius:0px; background: linear-gradient(145deg, rgba(255,255,255,.03), rgba(255,255,255,.012)); box-shadow: var(--shadow); }
     .admin-login h1 { margin: 13px 0 10px; font-size: 38px; letter-spacing: -.05em; }
     .admin-login > p { margin: 0 0 24px; color: var(--muted); font-size: 13px; line-height: 1.7; }
-    .admin-lock { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid rgba(84,240,165,.18); border-radius: 13px; color: var(--green); background: rgba(84,240,165,.07); font-weight: 900; }
+    .admin-lock { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid rgba(84,240,165,.18); border-radius:0px; color: var(--green); background: rgba(84,240,165,.07); font-weight: 900; }
     .field { display: grid; gap: 6px; margin-bottom: 11px; }
     .field label { color: #8ca1b6; font-size: 10px; font-weight: 700; }
-    .field input, .field select, .field textarea { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; outline: none; color: #f5f9ff; background: #091522; }
+    .field input, .field select, .field textarea { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius:0px; outline: none; color: #f5f9ff; background: #091522; }
     .field input:focus, .field select:focus, .field textarea:focus { border-color: rgba(84,240,165,.4); box-shadow: 0 0 0 3px rgba(84,240,165,.06); }
     .field textarea { min-height: 86px; resize: vertical; }
     .login-note { margin-top: 14px; color: #60768c; font-size: 9px; line-height: 1.6; }
-    .login-error { display: none; margin-bottom: 12px; padding: 10px 12px; border: 1px solid rgba(255,114,114,.2); border-radius: 10px; color: #ffc0c0; background: rgba(255,114,114,.06); font-size: 11px; }
+    .login-error { display: none; margin-bottom: 12px; padding: 10px 12px; border: 1px solid rgba(255,114,114,.2); border-radius:0px; color: #ffc0c0; background: rgba(255,114,114,.06); font-size: 11px; }
     .login-error.show { display: block; }
     .admin-dashboard { display: none; }
     .admin-dashboard.show { display: block; }
     .admin-top { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 26px; }
     .admin-top h1 { margin: 10px 0 7px; font-size: clamp(38px, 6vw, 56px); letter-spacing: -.055em; }
     .admin-top p { margin: 0; color: var(--muted); font-size: 12px; }
-    .session-pill { padding: 9px 12px; border: 1px solid rgba(84,240,165,.15); border-radius: 10px; color: #b9f5d4; background: rgba(84,240,165,.05); font-size: 9px; font-weight: 700; white-space: nowrap; }
+    .session-pill { padding: 9px 12px; border: 1px solid rgba(84,240,165,.15); border-radius:0px; color: #b9f5d4; background: rgba(84,240,165,.05); font-size: 9px; font-weight: 700; white-space: nowrap; }
     .metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
-    .metric-card { padding: 17px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,.018); }
+    .metric-card { padding: 17px; border: 1px solid var(--line); border-radius:0px; background: rgba(255,255,255,.018); }
     .metric-card span { display: block; color: #71869c; font-size: 9px; text-transform: uppercase; letter-spacing: .09em; }
     .metric-card strong { display: block; margin-top: 8px; font-size: 21px; }
     .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .admin-card { padding: 21px; border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(145deg, rgba(255,255,255,.026), rgba(255,255,255,.012)); }
+    .admin-card { padding: 21px; border: 1px solid var(--line); border-radius:0px; background: linear-gradient(145deg, rgba(255,255,255,.026), rgba(255,255,255,.012)); }
     .admin-card.full { grid-column: 1 / -1; }
     .admin-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 18px; }
     .admin-card h2 { margin: 0; font-size: 16px; }
     .admin-card-sub { margin: 5px 0 0; color: #74899e; font-size: 10px; line-height: 1.5; }
-    .admin-badge { padding: 5px 8px; border-radius: 999px; color: var(--green); background: rgba(84,240,165,.07); font-size: 8px; font-weight: 800; }
+    .admin-badge { padding: 5px 8px; border-radius:0px; color: var(--green); background: rgba(84,240,165,.07); font-size: 8px; font-weight: 800; }
     .form-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; }
     .form-grid.two { grid-template-columns: 1fr 1fr; }
-    .admin-button { border: 0; border-radius: 9px; padding: 10px 13px; cursor: pointer; font-size: 10px; font-weight: 800; }
+    .admin-button { border: 0; border-radius:0px; padding: 10px 13px; cursor: pointer; font-size: 10px; font-weight: 800; }
     .admin-button.primary { color: #04120c; background: var(--green); }
     .admin-button.secondary { color: #dce7f1; background: #17283d; border: 1px solid var(--line); }
     .admin-button.danger { color: #fff; background: #8a3440; }
     .admin-button.blue { color: #06111c; background: var(--cyan); }
     .admin-toolbar { display: flex; gap: 7px; flex-wrap: wrap; }
-    .created-box { display: none; margin-top: 14px; padding: 14px; border: 1px solid rgba(84,240,165,.25); border-radius: 12px; background: rgba(84,240,165,.05); }
+    .created-box { display: none; margin-top: 14px; padding: 14px; border: 1px solid rgba(84,240,165,.25); border-radius:0px; background: rgba(84,240,165,.05); }
     .created-box.show { display: block; }
     .created-box strong { color: var(--green); font-size: 9px; letter-spacing: .08em; }
-    .created-key { margin: 9px 0; padding: 11px; border-radius: 8px; background: #07131e; font-family: Consolas, monospace; font-size: 14px; font-weight: 800; word-break: break-all; user-select: all; }
-    .admin-result { display: none; margin-top: 12px; padding: 11px; border: 1px solid rgba(84,240,165,.14); border-radius: 9px; color: #c5f6dc; background: rgba(84,240,165,.045); font-family: Consolas, monospace; font-size: 9px; white-space: pre-wrap; word-break: break-word; }
+    .created-key { margin: 9px 0; padding: 11px; border-radius:0px; background: #07131e; font-family: Consolas, monospace; font-size: 14px; font-weight: 800; word-break: break-all; user-select: all; }
+    .admin-result { display: none; margin-top: 12px; padding: 11px; border: 1px solid rgba(84,240,165,.14); border-radius:0px; color: #c5f6dc; background: rgba(84,240,165,.045); font-family: Consolas, monospace; font-size: 9px; white-space: pre-wrap; word-break: break-word; }
     .admin-result.show { display: block; }
     .admin-result.error { border-color: rgba(255,114,114,.2); color: #ffc2c2; background: rgba(255,114,114,.055); }
-    .license-search { width: 100%; margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; outline: none; color: #fff; background: #091522; }
-    .table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+    .license-search { width: 100%; margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius:0px; outline: none; color: #fff; background: #091522; }
+    .table-wrap { overflow: auto; border: 1px solid var(--line); border-radius:0px; }
     .admin-table { width: 100%; min-width: 900px; border-collapse: collapse; }
     .admin-table th, .admin-table td { padding: 11px 10px; border-bottom: 1px solid var(--line); text-align: left; font-size: 9px; }
     .admin-table th { color: #71869c; background: #0b1828; text-transform: uppercase; letter-spacing: .08em; }
     .admin-table td { color: #b5c6d6; }
     .license-id { color: #7d93a9; font-family: Consolas, monospace; }
-    .license-status { display: inline-flex; padding: 4px 7px; border-radius: 999px; font-size: 8px; font-weight: 800; }
+    .license-status { display: inline-flex; padding: 4px 7px; border-radius:0px; font-size: 8px; font-weight: 800; }
     .license-status.active { color: #adf5cf; background: rgba(84,240,165,.08); }
     .license-status.revoked { color: #ffc0c0; background: rgba(255,114,114,.08); }
     .license-status.expired { color: #ffd18b; background: rgba(255,190,92,.08); }
