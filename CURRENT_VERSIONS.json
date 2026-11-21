@@ -1,14 +1,15 @@
 {
-  "extension_version": "4.6.6",
+  "extension_version": "4.7.0",
   "extension_name": "VTO Watcher",
-  "watcher_engine": "vto_engine_450.js + reliability_465.js (drawer-aware refresh and transactional acceptance)",
+  "watcher_engine": "vto_engine_450.js + reliability_465.js + filters_470.js (transactional acceptance + advanced VTO matching)",
   "session_guard": "session_guard_464.js (single scoped continuation handler)",
-  "popup_theme": "popup_452.css",
+  "popup_theme": "popup_452.css + popup_470.css",
   "update_host": "GitHub",
   "update_feed": "user1242151321/vtowatcher/updates/latest.json",
   "license_backend": "Cloudflare Worker + KV",
   "worker_expected": "GitHub updater compatible",
   "admin_expected": "VTO License Admin GitHub + Cloudflare Access recommended",
   "kv_binding": "LICENSES",
-  "rollback_base": "4.5.2 proven UI/behavior"
+  "rollback_base": "4.5.2 proven UI/behavior",
+  "matching_filters": "date ranges, weekdays, allowed hours, min/max duration, priority windows, prefer longest, safe random 5–10s"
 }
