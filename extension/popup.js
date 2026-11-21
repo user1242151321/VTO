@@ -36,3 +36,69 @@ openBtn?.addEventListener("click",()=>chrome.tabs.create({url:"https://atoz.amaz
 updateBtn?.addEventListener("click",()=>{if(currentUpdateUrl)chrome.tabs.create({url:currentUpdateUrl});});
 copyStepsBtn?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(UPDATE_STEPS);copyStepsBtn.textContent="Copied";setTimeout(()=>copyStepsBtn.textContent="Copy update steps",1500);}catch{copyStepsBtn.textContent="Could not copy";}});
 refreshStatus(true);
+\n
+
+const FILTER_DEFAULTS = window.VTOFilters?.DEFAULTS || {};
+const dayButtons=[...document.querySelectorAll('.day-btn')];
+const settingsStatus=$("settingsStatus");
+
+async function loadVtoSettings(){
+  const d={refreshSeconds:5,minHours:0,maxHours:24,preferLongest:true,...FILTER_DEFAULTS};
+  const st=await chrome.storage.local.get(d);
+  $("refreshMode").value=st.refreshMode||"fixed";
+  $("refreshSeconds").value=String(Math.max(5,Number(st.refreshSeconds)||5));
+  $("dateFilterEnabled").checked=!!st.dateFilterEnabled;
+  $("allowedHoursEnabled").checked=!!st.allowedHoursEnabled;
+  $("allowedStart").value=st.allowedStart||"00:00";
+  $("allowedEnd").value=st.allowedEnd||"23:59";
+  $("minHours").value=Number(st.minHours||0);
+  $("maxHours").value=Number(st.maxHours??24);
+  $("preferLongest").checked=st.preferLongest!==false;
+  const ranges=st.dateRanges||FILTER_DEFAULTS.dateRanges||[];
+  for(let i=1;i<=3;i++){ $("dateStart"+i).value=ranges[i-1]?.start||""; $("dateEnd"+i).value=ranges[i-1]?.end||""; }
+  const ps=st.priorityWindows||FILTER_DEFAULTS.priorityWindows||[];
+  for(let i=1;i<=3;i++){ $("priorityEnabled"+i).checked=!!ps[i-1]?.enabled; $("priorityStart"+i).value=ps[i-1]?.start||"00:00"; $("priorityEnd"+i).value=ps[i-1]?.end||"23:59"; }
+  const days=st.allowedDays||FILTER_DEFAULTS.allowedDays||{};
+  dayButtons.forEach(b=>b.classList.toggle("on",days[b.dataset.day]!==false));
+  validateSettings(st);
+}
+function collectVtoSettings(){
+  const allowedDays={}; dayButtons.forEach(b=>allowedDays[b.dataset.day]=b.classList.contains("on"));
+  return {
+    refreshMode:$("refreshMode").value,
+    refreshSeconds:Math.max(5,Number($("refreshSeconds").value)||5),
+    dateFilterEnabled:$("dateFilterEnabled").checked,
+    dateRanges:[1,2,3].map(i=>({start:$("dateStart"+i).value,end:$("dateEnd"+i).value})),
+    allowedDays,
+    allowedHoursEnabled:$("allowedHoursEnabled").checked,
+    allowedStart:$("allowedStart").value||"00:00",
+    allowedEnd:$("allowedEnd").value||"23:59",
+    minHours:Math.max(0,Number($("minHours").value)||0),
+    maxHours:Math.max(0,Number($("maxHours").value)||24),
+    priorityWindows:[1,2,3].map(i=>({enabled:$("priorityEnabled"+i).checked,start:$("priorityStart"+i).value||"00:00",end:$("priorityEnd"+i).value||"23:59"})),
+    preferLongest:$("preferLongest").checked
+  };
+}
+function validateSettings(st){
+  const problems=window.VTOFilters?.validate?.(st)||[];
+  if(settingsStatus){
+    settingsStatus.textContent=problems.length?problems.join(" "):"Settings saved automatically.";
+    settingsStatus.style.color=problems.length?"#fb923c":"";
+  }
+  return problems;
+}
+let settingsSaveTimer=null;
+async function saveVtoSettings(){
+  clearTimeout(settingsSaveTimer);
+  settingsSaveTimer=setTimeout(async()=>{
+    const st=collectVtoSettings();
+    await chrome.storage.local.set(st);
+    validateSettings(st);
+  },120);
+}
+dayButtons.forEach(b=>b.addEventListener("click",()=>{b.classList.toggle("on");saveVtoSettings();}));
+document.querySelectorAll('.settings-panel input,.settings-panel select').forEach(el=>{
+  el.addEventListener("change",saveVtoSettings);
+  el.addEventListener("input",saveVtoSettings);
+});
+loadVtoSettings().catch(()=>{});
