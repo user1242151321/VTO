@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "VTO Watcher",
-  "version": "4.7.1",
-  "description": "VTO Watcher v4.7.1 keeps the 4.7.0 matching and reliability features while changing the popup and floating watcher to a cleaner rectangular UI with smaller corner radii.",
+  "version": "4.7.2",
+  "description": "VTO Watcher v4.7.2 makes the popup and floating watcher fully rectangular with square 0px corners while preserving all 4.7.0 matching and reliability behavior.",
   "permissions": [
     "notifications",
     "storage",
